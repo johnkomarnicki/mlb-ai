@@ -1311,7 +1311,16 @@ watchEffect(() => {
           class="flex flex-row lg:flex-col gap-6 lg:gap-8 justify-center items-center lg:justify-center"
         >
           <div
-            class="flex flex-col gap-2 lg:gap-4 p-3 border border-gray-200 rounded-lg bg-gray-50"
+            :class="[
+              'flex flex-col gap-2 lg:gap-4 p-3 rounded-lg',
+              matchup.winner && (
+                isCorrectPick(getDivisionSeriesId('americanLeague', index), matchup.winnerId)
+                  ? 'border-2 border-green-500 bg-green-50'
+                  : isIncorrectPick(getDivisionSeriesId('americanLeague', index), matchup.winnerId)
+                  ? 'border-2 border-red-500 bg-red-50'
+                  : 'border border-gray-200 bg-gray-50'
+              ) || 'border border-gray-200 bg-gray-50'
+            ]"
             v-for="(matchup, index) in divisionSeriesMatchups.americanLeague"
             :key="`alds-${index}`"
           >
@@ -1326,9 +1335,13 @@ watchEffect(() => {
                     ? 'hover:shadow-lg cursor-pointer'
                     : 'cursor-not-allowed opacity-90'
                 } ${
-                  matchup.winner === matchup.higher
-                    ? 'bg-blue-100 ring-2 ring-blue-500'
-                    : 'bg-white/75'
+                  matchup.winner === matchup.higher ? (
+                    isCorrectPick(getDivisionSeriesId('americanLeague', index), americanLeaguePlayoffs[matchup.higher - 1].id)
+                      ? 'bg-green-100 ring-2 ring-green-500'
+                      : isIncorrectPick(getDivisionSeriesId('americanLeague', index), americanLeaguePlayoffs[matchup.higher - 1].id)
+                      ? 'bg-red-100 ring-2 ring-red-500'
+                      : 'bg-blue-100 ring-2 ring-blue-500'
+                  ) : 'bg-white/75'
                 }`,
                 image: 'object-contain rounded-none',
               }"
@@ -1356,9 +1369,13 @@ watchEffect(() => {
                     ? 'hover:shadow-lg cursor-pointer'
                     : 'cursor-not-allowed opacity-90'
                 } ${
-                  matchup.winner === matchup.lower
-                    ? 'bg-blue-100 ring-2 ring-blue-500'
-                    : 'bg-white/75'
+                  matchup.winner === matchup.lower ? (
+                    isCorrectPick(getDivisionSeriesId('americanLeague', index), americanLeaguePlayoffs[matchup.lower - 1].id)
+                      ? 'bg-green-100 ring-2 ring-green-500'
+                      : isIncorrectPick(getDivisionSeriesId('americanLeague', index), americanLeaguePlayoffs[matchup.lower - 1].id)
+                      ? 'bg-red-100 ring-2 ring-red-500'
+                      : 'bg-blue-100 ring-2 ring-blue-500'
+                  ) : 'bg-white/75'
                 }`,
                 image: 'object-contain rounded-none',
               }"
@@ -1396,7 +1413,16 @@ watchEffect(() => {
           class="flex flex-row lg:flex-col gap-6 lg:gap-4 justify-center items-center"
         >
           <div
-            class="flex flex-col gap-2 lg:gap-4 p-3 border border-gray-200 rounded-lg bg-gray-50"
+            :class="[
+              'flex flex-col gap-2 lg:gap-4 p-3 rounded-lg',
+              championshipSeriesMatchups.americanLeague.winner && (
+                isCorrectPick(getChampionshipSeriesId('americanLeague'), championshipSeriesMatchups.americanLeague.winnerId)
+                  ? 'border-2 border-green-500 bg-green-50'
+                  : isIncorrectPick(getChampionshipSeriesId('americanLeague'), championshipSeriesMatchups.americanLeague.winnerId)
+                  ? 'border-2 border-red-500 bg-red-50'
+                  : 'border border-gray-200 bg-gray-50'
+              ) || 'border border-gray-200 bg-gray-50'
+            ]"
           >
             <!-- ALCS Team 1 -->
             <UAvatar
@@ -1413,9 +1439,13 @@ watchEffect(() => {
                     : 'cursor-not-allowed'
                 } ${
                   championshipSeriesMatchups.americanLeague.winner ===
-                  championshipSeriesMatchups.americanLeague.team1
-                    ? 'bg-blue-100 ring-2 ring-blue-500'
-                    : 'bg-white/75'
+                  championshipSeriesMatchups.americanLeague.team1 ? (
+                    isCorrectPick(getChampionshipSeriesId('americanLeague'), championshipSeriesMatchups.americanLeague.team1Id)
+                      ? 'bg-green-100 ring-2 ring-green-500'
+                      : isIncorrectPick(getChampionshipSeriesId('americanLeague'), championshipSeriesMatchups.americanLeague.team1Id)
+                      ? 'bg-red-100 ring-2 ring-red-500'
+                      : 'bg-blue-100 ring-2 ring-blue-500'
+                  ) : 'bg-white/75'
                 }`,
                 image: 'object-contain rounded-none',
               }"
@@ -1458,9 +1488,13 @@ watchEffect(() => {
                     : 'cursor-not-allowed'
                 } ${
                   championshipSeriesMatchups.americanLeague.winner ===
-                  championshipSeriesMatchups.americanLeague.team2
-                    ? 'bg-blue-100 ring-2 ring-blue-500'
-                    : 'bg-white/75'
+                  championshipSeriesMatchups.americanLeague.team2 ? (
+                    isCorrectPick(getChampionshipSeriesId('americanLeague'), championshipSeriesMatchups.americanLeague.team2Id)
+                      ? 'bg-green-100 ring-2 ring-green-500'
+                      : isIncorrectPick(getChampionshipSeriesId('americanLeague'), championshipSeriesMatchups.americanLeague.team2Id)
+                      ? 'bg-red-100 ring-2 ring-red-500'
+                      : 'bg-blue-100 ring-2 ring-blue-500'
+                  ) : 'bg-white/75'
                 }`,
                 image: 'object-contain rounded-none',
               }"
@@ -1502,7 +1536,16 @@ watchEffect(() => {
           class="flex flex-row lg:flex-col gap-6 lg:gap-8 justify-center items-center lg:justify-center"
         >
           <div
-            class="flex flex-col gap-2 lg:gap-4 p-3 border border-gray-200 rounded-lg bg-gray-50"
+            :class="[
+              'flex flex-col gap-2 lg:gap-4 p-3 rounded-lg',
+              worldSeriesMatchup.champion && (
+                isCorrectPick('2025-WS', worldSeriesMatchup.championId)
+                  ? 'border-2 border-green-500 bg-green-50'
+                  : isIncorrectPick('2025-WS', worldSeriesMatchup.championId)
+                  ? 'border-2 border-red-500 bg-red-50'
+                  : 'border border-gray-200 bg-gray-50'
+              ) || 'border border-gray-200 bg-gray-50'
+            ]"
           >
             <!-- AL Champion -->
             <UAvatar
@@ -1517,9 +1560,13 @@ watchEffect(() => {
                     : 'cursor-not-allowed'
                 } ${
                   worldSeriesMatchup.championId ===
-                  worldSeriesMatchup.americanLeagueId
-                    ? 'bg-yellow-100 ring-2 ring-yellow-500'
-                    : 'bg-white/75'
+                  worldSeriesMatchup.americanLeagueId ? (
+                    isCorrectPick('2025-WS', worldSeriesMatchup.americanLeagueId)
+                      ? 'bg-green-100 ring-2 ring-green-500'
+                      : isIncorrectPick('2025-WS', worldSeriesMatchup.americanLeagueId)
+                      ? 'bg-red-100 ring-2 ring-red-500'
+                      : 'bg-yellow-100 ring-2 ring-yellow-500'
+                  ) : 'bg-white/75'
                 }`,
                 image: 'object-contain rounded-none',
               }"
@@ -1557,9 +1604,13 @@ watchEffect(() => {
                     : 'cursor-not-allowed'
                 } ${
                   worldSeriesMatchup.championId ===
-                  worldSeriesMatchup.nationalLeagueId
-                    ? 'bg-yellow-100 ring-2 ring-yellow-500'
-                    : 'bg-white/75'
+                  worldSeriesMatchup.nationalLeagueId ? (
+                    isCorrectPick('2025-WS', worldSeriesMatchup.nationalLeagueId)
+                      ? 'bg-green-100 ring-2 ring-green-500'
+                      : isIncorrectPick('2025-WS', worldSeriesMatchup.nationalLeagueId)
+                      ? 'bg-red-100 ring-2 ring-red-500'
+                      : 'bg-yellow-100 ring-2 ring-yellow-500'
+                  ) : 'bg-white/75'
                 }`,
                 image: 'object-contain rounded-none',
               }"
@@ -1598,7 +1649,16 @@ watchEffect(() => {
           class="flex flex-row lg:flex-col gap-6 lg:gap-4 justify-center items-center"
         >
           <div
-            class="flex flex-col gap-2 lg:gap-4 p-3 border border-gray-200 rounded-lg bg-gray-50"
+            :class="[
+              'flex flex-col gap-2 lg:gap-4 p-3 rounded-lg',
+              championshipSeriesMatchups.nationalLeague.winner && (
+                isCorrectPick(getChampionshipSeriesId('nationalLeague'), championshipSeriesMatchups.nationalLeague.winnerId)
+                  ? 'border-2 border-green-500 bg-green-50'
+                  : isIncorrectPick(getChampionshipSeriesId('nationalLeague'), championshipSeriesMatchups.nationalLeague.winnerId)
+                  ? 'border-2 border-red-500 bg-red-50'
+                  : 'border border-gray-200 bg-gray-50'
+              ) || 'border border-gray-200 bg-gray-50'
+            ]"
           >
             <!-- NLCS Team 1 -->
             <UAvatar
@@ -1615,9 +1675,13 @@ watchEffect(() => {
                     : 'cursor-not-allowed'
                 } ${
                   championshipSeriesMatchups.nationalLeague.winner ===
-                  championshipSeriesMatchups.nationalLeague.team1
-                    ? 'bg-blue-100 ring-2 ring-blue-500'
-                    : 'bg-white/75'
+                  championshipSeriesMatchups.nationalLeague.team1 ? (
+                    isCorrectPick(getChampionshipSeriesId('nationalLeague'), championshipSeriesMatchups.nationalLeague.team1Id)
+                      ? 'bg-green-100 ring-2 ring-green-500'
+                      : isIncorrectPick(getChampionshipSeriesId('nationalLeague'), championshipSeriesMatchups.nationalLeague.team1Id)
+                      ? 'bg-red-100 ring-2 ring-red-500'
+                      : 'bg-blue-100 ring-2 ring-blue-500'
+                  ) : 'bg-white/75'
                 }`,
                 image: 'object-contain rounded-none',
               }"
@@ -1660,9 +1724,13 @@ watchEffect(() => {
                     : 'cursor-not-allowed'
                 } ${
                   championshipSeriesMatchups.nationalLeague.winner ===
-                  championshipSeriesMatchups.nationalLeague.team2
-                    ? 'bg-blue-100 ring-2 ring-blue-500'
-                    : 'bg-white/75'
+                  championshipSeriesMatchups.nationalLeague.team2 ? (
+                    isCorrectPick(getChampionshipSeriesId('nationalLeague'), championshipSeriesMatchups.nationalLeague.team2Id)
+                      ? 'bg-green-100 ring-2 ring-green-500'
+                      : isIncorrectPick(getChampionshipSeriesId('nationalLeague'), championshipSeriesMatchups.nationalLeague.team2Id)
+                      ? 'bg-red-100 ring-2 ring-red-500'
+                      : 'bg-blue-100 ring-2 ring-blue-500'
+                  ) : 'bg-white/75'
                 }`,
                 image: 'object-contain rounded-none',
               }"
@@ -1704,7 +1772,16 @@ watchEffect(() => {
           class="flex flex-row lg:flex-col gap-6 lg:gap-8 justify-center items-center lg:justify-center"
         >
           <div
-            class="flex flex-col gap-2 lg:gap-4 p-3 border border-gray-200 rounded-lg bg-gray-50"
+            :class="[
+              'flex flex-col gap-2 lg:gap-4 p-3 rounded-lg',
+              matchup.winner && (
+                isCorrectPick(getDivisionSeriesId('nationalLeague', index), matchup.winnerId)
+                  ? 'border-2 border-green-500 bg-green-50'
+                  : isIncorrectPick(getDivisionSeriesId('nationalLeague', index), matchup.winnerId)
+                  ? 'border-2 border-red-500 bg-red-50'
+                  : 'border border-gray-200 bg-gray-50'
+              ) || 'border border-gray-200 bg-gray-50'
+            ]"
             v-for="(matchup, index) in divisionSeriesMatchups.nationalLeague"
             :key="`nlds-${index}`"
           >
@@ -1719,9 +1796,13 @@ watchEffect(() => {
                     ? 'hover:shadow-lg cursor-pointer'
                     : 'cursor-not-allowed opacity-90'
                 } ${
-                  matchup.winner === matchup.higher
-                    ? 'bg-blue-100 ring-2 ring-blue-500'
-                    : 'bg-white/75'
+                  matchup.winner === matchup.higher ? (
+                    isCorrectPick(getDivisionSeriesId('nationalLeague', index), nationalLeaguePlayoffs[matchup.higher - 1].id)
+                      ? 'bg-green-100 ring-2 ring-green-500'
+                      : isIncorrectPick(getDivisionSeriesId('nationalLeague', index), nationalLeaguePlayoffs[matchup.higher - 1].id)
+                      ? 'bg-red-100 ring-2 ring-red-500'
+                      : 'bg-blue-100 ring-2 ring-blue-500'
+                  ) : 'bg-white/75'
                 }`,
                 image: 'object-contain rounded-none',
               }"
@@ -1749,9 +1830,13 @@ watchEffect(() => {
                     ? 'hover:shadow-lg cursor-pointer'
                     : 'cursor-not-allowed opacity-90'
                 } ${
-                  matchup.winner === matchup.lower
-                    ? 'bg-blue-100 ring-2 ring-blue-500'
-                    : 'bg-white/75'
+                  matchup.winner === matchup.lower ? (
+                    isCorrectPick(getDivisionSeriesId('nationalLeague', index), nationalLeaguePlayoffs[matchup.lower - 1].id)
+                      ? 'bg-green-100 ring-2 ring-green-500'
+                      : isIncorrectPick(getDivisionSeriesId('nationalLeague', index), nationalLeaguePlayoffs[matchup.lower - 1].id)
+                      ? 'bg-red-100 ring-2 ring-red-500'
+                      : 'bg-blue-100 ring-2 ring-blue-500'
+                  ) : 'bg-white/75'
                 }`,
                 image: 'object-contain rounded-none',
               }"

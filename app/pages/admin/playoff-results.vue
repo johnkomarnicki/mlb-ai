@@ -88,23 +88,67 @@ const currentSeriesOptions = computed(() => {
   return seriesOptions[formData.value.round] || [];
 });
 
-// Map series IDs to the teams involved in that matchup
-const seriesTeamMap = {
-  // Wild Card
-  "2025-ALWC1": [114, 116], // Guardians vs Tigers
-  "2025-ALWC2": [147, 111], // Yankees vs Red Sox
-  "2025-NLWC1": [119, 113], // Dodgers vs Reds
-  "2025-NLWC2": [112, 135], // Cubs vs Padres
-  // Division Series - initially only show top seeds, user picks wild card winners
-  "2025-ALDS1": [136], // Mariners (+ WC1 winner to be selected)
-  "2025-ALDS2": [141], // Blue Jays (+ WC2 winner to be selected)
-  "2025-NLDS1": [143], // Phillies (+ WC1 winner to be selected)
-  "2025-NLDS2": [158], // Brewers (+ WC2 winner to be selected)
-  // Championship & World Series - can be any playoff team
-  "2025-ALCS": [141, 136, 114, 147, 111, 116], // All AL teams
-  "2025-NLCS": [158, 143, 119, 112, 135, 113], // All NL teams
-  "2025-WS": [141, 136, 114, 147, 111, 116, 158, 143, 119, 112, 135, 113], // All teams
-};
+// Map series IDs to the teams involved in that matchup (dynamically updated based on results)
+const seriesTeamMap = computed(() => {
+  const results = existingResults.value || [];
+
+  // Helper to get winner of a series
+  const getWinner = (seriesId) => {
+    const result = results.find(r => r.series_id === seriesId);
+    return result?.winning_team_id;
+  };
+
+  // Base matchups
+  const map = {
+    // Wild Card - fixed matchups
+    "2025-ALWC1": [114, 116], // Guardians vs Tigers
+    "2025-ALWC2": [147, 111], // Yankees vs Red Sox
+    "2025-NLWC1": [119, 113], // Dodgers vs Reds
+    "2025-NLWC2": [112, 135], // Cubs vs Padres
+  };
+
+  // Division Series - top seeds + wild card winners
+  const alwc1Winner = getWinner("2025-ALWC1");
+  const alwc2Winner = getWinner("2025-ALWC2");
+  const nlwc1Winner = getWinner("2025-NLWC1");
+  const nlwc2Winner = getWinner("2025-NLWC2");
+
+  map["2025-ALDS1"] = [136]; // Mariners
+  if (alwc1Winner) map["2025-ALDS1"].push(alwc1Winner);
+
+  map["2025-ALDS2"] = [141]; // Blue Jays
+  if (alwc2Winner) map["2025-ALDS2"].push(alwc2Winner);
+
+  map["2025-NLDS1"] = [143]; // Phillies
+  if (nlwc1Winner) map["2025-NLDS1"].push(nlwc1Winner);
+
+  map["2025-NLDS2"] = [158]; // Brewers
+  if (nlwc2Winner) map["2025-NLDS2"].push(nlwc2Winner);
+
+  // Championship Series - division series winners
+  const alds1Winner = getWinner("2025-ALDS1");
+  const alds2Winner = getWinner("2025-ALDS2");
+  const nlds1Winner = getWinner("2025-NLDS1");
+  const nlds2Winner = getWinner("2025-NLDS2");
+
+  map["2025-ALCS"] = [];
+  if (alds1Winner) map["2025-ALCS"].push(alds1Winner);
+  if (alds2Winner) map["2025-ALCS"].push(alds2Winner);
+
+  map["2025-NLCS"] = [];
+  if (nlds1Winner) map["2025-NLCS"].push(nlds1Winner);
+  if (nlds2Winner) map["2025-NLCS"].push(nlds2Winner);
+
+  // World Series - championship series winners
+  const alcsWinner = getWinner("2025-ALCS");
+  const nlcsWinner = getWinner("2025-NLCS");
+
+  map["2025-WS"] = [];
+  if (alcsWinner) map["2025-WS"].push(alcsWinner);
+  if (nlcsWinner) map["2025-WS"].push(nlcsWinner);
+
+  return map;
+});
 
 // Filter teams based on selected series
 const availableTeams = computed(() => {
@@ -112,14 +156,14 @@ const availableTeams = computed(() => {
     return teams; // Show all teams if no series selected
   }
 
-  const allowedTeamIds = seriesTeamMap[formData.value.series_id] || [];
+  const allowedTeamIds = seriesTeamMap.value[formData.value.series_id] || [];
   return teams.filter(team => allowedTeamIds.includes(team.id));
 });
 
 // Watch for series_id changes and reset team selections if they're not in the new list
 watch(() => formData.value.series_id, (newSeriesId, oldSeriesId) => {
   if (newSeriesId !== oldSeriesId) {
-    const allowedTeamIds = seriesTeamMap[newSeriesId] || [];
+    const allowedTeamIds = seriesTeamMap.value[newSeriesId] || [];
 
     // Clear winning team if it's not in the new series
     if (formData.value.winning_team_id && !allowedTeamIds.includes(formData.value.winning_team_id)) {
