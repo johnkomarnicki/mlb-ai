@@ -25,12 +25,12 @@ const navigationItems = [
 
 <template>
   <div class="min-h-screen bg-gray-50">
-    <div class="container mx-auto pb-8 pt-20 md:pt-20 px-4">
+    <div class="container mx-auto pb-8 pt-11 px-4">
       <!-- Header -->
       <div class="flex items-center justify-between mb-8">
         <div>
-          <h1 class="text-3xl font-semibold text-gray-900">
-            Welcome back, {{ user?.email?.split("@")[0] || "User" }}
+          <h1 class="text-2xl text-gray-900 font-medium">
+            Welcome back, <span class="font-semibold">{{ user?.email }}</span>
           </h1>
         </div>
       </div>

@@ -257,7 +257,7 @@ const sorting = ref([
 <template>
   <div class="flex flex-col gap-4">
     <div class="flex items-center justify-between">
-      <div class="flex items-center gap-4">
+      <div class="flex items-center flex-wrap gap-4">
         <UPopover>
           <UButton
             color="neutral"
@@ -276,18 +276,20 @@ const sorting = ref([
             <UCalendar v-model="modelValue" class="p-2" />
           </template>
         </UPopover>
+
         <UInput
           v-model="searchQuery"
           placeholder="Search teams..."
           icon="i-lucide-search"
           size="lg"
         />
+
+        <span v-if="filteredCbbData" class="text-sm text-gray-500">
+          {{ filteredCbbData.length }} game{{
+            filteredCbbData.length !== 1 ? "s" : ""
+          }}
+        </span>
       </div>
-      <span v-if="filteredCbbData" class="text-sm text-gray-500">
-        {{ filteredCbbData.length }} game{{
-          filteredCbbData.length !== 1 ? "s" : ""
-        }}
-      </span>
     </div>
 
     <UTable

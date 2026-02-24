@@ -1,7 +1,5 @@
 <template>
-  <div
-    class="min-h-screen bg-gradient-to-br from-gray-900 via-slate-800 to-gray-900"
-  >
+  <div class="min-h-screen bg-gray-50">
     <!-- Hero Section -->
     <section class="relative py-20 px-4 lg:px-8">
       <div
@@ -9,18 +7,18 @@
       >
         <!-- Main Heading -->
         <h1
-          class="text-5xl lg:text-7xl font-bold text-white mb-6 leading-tight"
+          class="text-5xl lg:text-7xl font-bold text-gray-900 mb-6 leading-tight"
         >
           Smarter bets,<br />
           <span
-            class="text-transparent bg-clip-text bg-gradient-to-r from-blue-400 to-cyan-400"
+            class="text-transparent bg-clip-text bg-gradient-to-r from-blue-500 to-cyan-500"
           >
             not harder ones.
           </span>
         </h1>
 
         <!-- Subheading -->
-        <p class="text-xl text-gray-300 mb-8 max-w-3xl mx-auto">
+        <p class="text-xl text-gray-500 mb-8 max-w-3xl mx-auto">
           AI-powered sports picks that give you an edge — backed by data,
           built<br />
           for bettors who want to win more, not guess more.
@@ -75,11 +73,11 @@
       <div class="container mx-auto">
         <div class="text-center mb-16">
           <h2
-            class="text-4xl lg:text-5xl font-bold text-white mb-6 max-w-3xl text-balance mx-auto"
+            class="text-4xl lg:text-5xl font-bold text-gray-900 mb-6 max-w-3xl text-balance mx-auto"
           >
             Advanced AI models built for your winning edge.
           </h2>
-          <p class="text-gray-300 text-lg">
+          <p class="text-gray-500 text-lg">
             Our cutting-edge algorithms analyze thousands of data points<br />
             to deliver the most accurate sports predictions available.
           </p>
@@ -89,7 +87,7 @@
         <div class="grid grid-cols-1 lg:grid-cols-2 gap-8 mb-12">
           <!-- Real-time Analytics Card -->
           <div
-            class="bg-gradient-to-br from-slate-800/50 to-gray-800/50 backdrop-blur-sm border border-gray-600/30 rounded-2xl p-8"
+            class="bg-white border border-gray-200 rounded-2xl p-8"
           >
             <div
               class="w-12 h-12 bg-blue-600 rounded-lg flex items-center justify-center mb-6"
@@ -108,10 +106,10 @@
                 />
               </svg>
             </div>
-            <h3 class="text-2xl font-bold text-white mb-4">
+            <h3 class="text-2xl font-bold text-gray-900 mb-4">
               Real-Time Analytics
             </h3>
-            <p class="text-gray-300 mb-6">
+            <p class="text-gray-500 mb-6">
               Our AI processes live game data, player performance metrics,
               weather conditions, and hundreds of other variables in real-time
               to give you the most accurate predictions right up to game time.
@@ -120,7 +118,7 @@
 
           <!-- Detailed AI Predictions Card -->
           <div
-            class="bg-gradient-to-br from-gray-800/50 to-slate-800/50 backdrop-blur-sm border border-gray-600/30 rounded-2xl p-8"
+            class="bg-white border border-gray-200 rounded-2xl p-8"
           >
             <div
               class="w-12 h-12 bg-cyan-600 rounded-lg flex items-center justify-center mb-6"
@@ -139,10 +137,10 @@
                 />
               </svg>
             </div>
-            <h3 class="text-2xl font-bold text-white mb-4">
+            <h3 class="text-2xl font-bold text-gray-900 mb-4">
               Detailed AI Predictions
             </h3>
-            <p class="text-gray-300 mb-6">
+            <p class="text-gray-500 mb-6">
               Get comprehensive predictions with team scores, winning team
               selection, confidence grades, and detailed AI-generated summaries
               explaining the reasoning behind each pick.
@@ -152,7 +150,7 @@
 
         <!-- Machine Learning Models Card -->
         <div
-          class="bg-gradient-to-br from-slate-800/50 to-gray-900/50 backdrop-blur-sm border border-gray-600/30 rounded-2xl p-8"
+          class="bg-white border border-gray-200 rounded-2xl p-8"
         >
           <div class="grid grid-cols-1 lg:grid-cols-2 gap-8 items-center">
             <div>
@@ -173,10 +171,10 @@
                   />
                 </svg>
               </div>
-              <h3 class="text-2xl font-bold text-white mb-4">
+              <h3 class="text-2xl font-bold text-gray-900 mb-4">
                 Advanced ML Models
               </h3>
-              <p class="text-gray-300 mb-6">
+              <p class="text-gray-500 mb-6">
                 Our sophisticated machine learning models combine comprehensive
                 historical data, recent team performance trends, and multiple
                 other factors to generate highly accurate predictions for every
@@ -230,11 +228,11 @@
     <!-- CTA Section -->
     <section class="max-w-3xl mx-auto py-20 px-4 lg:px-8">
       <div class="container mx-auto text-center">
-        <h2 class="text-4xl lg:text-5xl font-bold text-white mb-6">
+        <h2 class="text-4xl lg:text-5xl font-bold text-gray-900 mb-6">
           Start winning more<br />
           with data-driven insights.
         </h2>
-        <p class="text-gray-300 text-lg mb-8 max-w-3xl mx-auto">
+        <p class="text-gray-500 text-lg mb-8 max-w-3xl mx-auto">
           Join successful bettors who use our AI-powered predictions to
           consistently beat the sportsbooks. Get started with your free trial
           today and see the difference data makes.
@@ -249,7 +247,7 @@
     </section>
 
     <!-- Footer -->
-    <footer class="py-16 px-4 lg:px-8 border-t border-gray-700">
+    <footer class="py-16 px-4 lg:px-8 border-t border-gray-200">
       <div class="container mx-auto">
         <!-- <div class="grid grid-cols-1 md:grid-cols-4 gap-8">
           <div>
@@ -292,27 +290,14 @@
         <div
           class="mt-12 pt-8 flex flex-col md:flex-row justify-between items-center"
         >
-          <div class="flex items-center space-x-2 mb-4 md:mb-0">
-            <div
-              class="w-8 h-8 bg-white rounded-lg flex items-center justify-center"
-            >
-              <svg
-                class="w-5 h-5 text-gray-700"
-                fill="currentColor"
-                viewBox="0 0 20 20"
-              >
-                <path
-                  d="M13 6a3 3 0 11-6 0 3 3 0 016 0zM18 8a2 2 0 11-4 0 2 2 0 014 0zM14 15a4 4 0 00-8 0v3h8v-3z"
-                />
-              </svg>
-            </div>
-            <span class="text-white text-xl font-bold">Edge AI Bets</span>
+          <div class="flex items-center mb-4 md:mb-0">
+            <img src="../assets/images/edge-sports-logo.png" class="h-14" />
           </div>
           <div class="text-center md:text-right">
-            <p class="text-gray-400 text-sm mb-2">
-              © 2025 Edge AI Bets. All Rights Reserved.
+            <p class="text-gray-500 text-sm mb-2">
+              © {{ new Date().getFullYear() }} Edge AI Bets. All Rights Reserved.
             </p>
-            <p class="text-gray-500 text-xs">
+            <p class="text-gray-400 text-xs">
               21+ only. Bet responsibly. All predictions are for informational
               purposes only.
             </p>
@@ -336,7 +321,3 @@ useHead({
   ],
 });
 </script>
-
-<style scoped>
-/* Custom styles if needed */
-</style>
