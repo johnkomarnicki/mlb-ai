@@ -16,14 +16,9 @@ const navigationItems = [
     to: "/dashboard/mlb",
   },
   {
-    label: "NFL",
-    icon: "ion-american-football",
-    to: "/dashboard/nfl",
-  },
-  {
-    label: "CFB",
-    icon: "fluent-mdl2-college-football",
-    to: "/dashboard/cfb",
+    label: "CBB",
+    icon: "ion-basketball-outline",
+    to: "/dashboard/cbb",
   },
 ];
 </script>

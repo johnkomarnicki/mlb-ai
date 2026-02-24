@@ -9,6 +9,51 @@ export type Json =
 export type Database = {
   public: {
     Tables: {
+      cbbGamePredictions: {
+        Row: {
+          id: string
+          gameDate: string
+          gameTime: string | null
+          homeTeamName: string
+          awayTeamName: string
+          predictedHomeScore: number | null
+          predictedAwayScore: number | null
+          predictedTotalScore: number | null
+          vegasTotal: number | null
+          grade: string | null
+          teamEdgeName: string | null
+          createdAt: string | null
+        }
+        Insert: {
+          id?: string
+          gameDate: string
+          gameTime?: string | null
+          homeTeamName: string
+          awayTeamName: string
+          predictedHomeScore?: number | null
+          predictedAwayScore?: number | null
+          predictedTotalScore?: number | null
+          vegasTotal?: number | null
+          grade?: string | null
+          teamEdgeName?: string | null
+          createdAt?: string | null
+        }
+        Update: {
+          id?: string
+          gameDate?: string
+          gameTime?: string | null
+          homeTeamName?: string
+          awayTeamName?: string
+          predictedHomeScore?: number | null
+          predictedAwayScore?: number | null
+          predictedTotalScore?: number | null
+          vegasTotal?: number | null
+          grade?: string | null
+          teamEdgeName?: string | null
+          createdAt?: string | null
+        }
+        Relationships: []
+      }
       environment: {
         Row: {
           createdAt: string | null
