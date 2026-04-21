@@ -95,8 +95,11 @@ const selectedDayTotalGames = computed(() => {
     .length;
 });
 
-const correctPredictions =
-  (selectedDayCorrectPredictions.value / selectedDayTotalGames.value) * 100;
+const correctPredictions = computed(() =>
+  selectedDayTotalGames.value > 0
+    ? (selectedDayCorrectPredictions.value / selectedDayTotalGames.value) * 100
+    : 0
+);
 
 // Fetch today's parlay picks from admin-created parlay
 const { data: todaysParlayPicks, refresh: refreshParlay } = await useAsyncData(
@@ -280,7 +283,7 @@ const isAdmin = computed(
             </span>
           </div>
 
-          <UProgress v-model="correctPredictions" class="mb-2" />
+          <UProgress :model-value="correctPredictions" class="mb-2" />
 
           <div class="text-left">
             <span class="text-xl font-bold text-primary">

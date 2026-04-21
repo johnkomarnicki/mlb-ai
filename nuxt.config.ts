@@ -32,7 +32,6 @@ export default defineNuxtConfig({
     "@nuxt/ui",
     "@nuxtjs/supabase",
     "@nuxtjs/google-fonts",
-    "nuxt-cron",
   ],
 
   css: ["~/assets/css/main.css"],
@@ -55,11 +54,5 @@ export default defineNuxtConfig({
       supabaseUrl: process.env.SUPABASE_URL,
       supabaseAnonKey: process.env.SUPABASE_KEY,
     },
-  },
-
-  cron: {
-    runOnInit: true,
-    timeZone: "America/New_York",
-    jobsDir: "cron",
   },
 });

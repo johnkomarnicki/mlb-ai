@@ -42,6 +42,24 @@ type MLBData = {
   winningTeam: string | null;
 };
 
+type TeamAccuracyData = {
+  teamEdgeId: string | number | null;
+  teamEdgeName: string | null;
+  winningTeam: string | number | null;
+  homeTeamId: string | number | null;
+  awayTeamId: string | number | null;
+  homeTeamName: string | null;
+  awayTeamName: string | null;
+};
+
+// Normalize team names to handle franchise transitions (e.g. Oakland Athletics → Athletics → Las Vegas Athletics)
+const normalizeTeamName = (name: string | null | undefined): string => {
+  if (!name) return "";
+  const n = name.trim();
+  if (/athletics/i.test(n)) return "Athletics";
+  return n;
+};
+
 const client = useSupabaseClient();
 const today = new Date();
 
@@ -52,6 +70,33 @@ const df = new DateFormatter("en-US", {
 
 const modelValue = shallowRef(new CalendarDate(today.getFullYear(), today.getMonth() + 1, today.getDate()));
 const dateValueComputed = computed(() => `date-${modelValue.value}`);
+
+const { data: historicalPredictions } = await useAsyncData<TeamAccuracyData[]>("team-season-accuracy", async () => {
+  const { data, error } = await client
+    .from("gamePredictions")
+    .select("teamEdgeId, teamEdgeName, winningTeam, homeTeamId, awayTeamId, homeTeamName, awayTeamName")
+    .gte("gameDate", "2026-01-01")
+    .not("winningTeam", "is", null)
+    .not("teamEdgeId", "is", null);
+  if (error) throw error;
+  return data as unknown as TeamAccuracyData[];
+});
+
+const teamAccuracyMap = computed(() => {
+  const map = new Map<string, { wins: number; total: number }>();
+  historicalPredictions.value?.forEach((game) => {
+    if (!game.teamEdgeName) return;
+    const key = normalizeTeamName(game.teamEdgeName);
+    if (!key) return;
+    if (!map.has(key)) map.set(key, { wins: 0, total: 0 });
+    const record = map.get(key)!;
+    record.total++;
+    // Determine winner by matching numeric IDs, then compare winner's name to predicted team name
+    const winnerName = String(game.winningTeam) === String(game.homeTeamId) ? game.homeTeamName : game.awayTeamName;
+    if (normalizeTeamName(winnerName) === key) record.wins++;
+  });
+  return map;
+});
 
 const { data: mlbData, error: mlbError } = await useAsyncData<MLBData[]>(dateValueComputed, async () => {
   const { data, error } = await client
@@ -200,6 +245,40 @@ const columns: TableColumn<MLBData>[] = [
               size: "lg",
             })
           : h("p", { class: " text-highlighted" }, "N/A"),
+      ]);
+    },
+  },
+  {
+    accessorKey: "team_season_accuracy",
+    sortingFn: (rowA, rowB) => {
+      const getAccuracy = (row: typeof rowA) => {
+        const key = normalizeTeamName(row.original.teamEdgeName);
+        const record = key ? teamAccuracyMap.value.get(key) : undefined;
+        if (!record || record.total === 0) return -1;
+        return record.wins / record.total;
+      };
+      return getAccuracy(rowA) - getAccuracy(rowB);
+    },
+    header: ({ column }) => {
+      const isSorted = column.getIsSorted();
+      return h(UButton, {
+        color: "primary",
+        variant: "ghost",
+        label: "Season Accuracy",
+        icon: isSorted ? (isSorted === "asc" ? "i-lucide-arrow-up-narrow-wide" : "i-lucide-arrow-down-wide-narrow") : "i-lucide-arrow-up-down",
+        class: "-mx-2.5",
+        onClick: () => column.toggleSorting(column.getIsSorted() === "asc"),
+      });
+    },
+    cell: ({ row }) => {
+      const key = normalizeTeamName(row.original.teamEdgeName);
+      const record = key ? teamAccuracyMap.value.get(key) : undefined;
+      if (!record || record.total === 0) return h("p", { class: "text-muted" }, "N/A");
+      const pct = Math.round((record.wins / record.total) * 100);
+      const colorClass = pct >= 60 ? "text-green-500" : pct >= 50 ? "text-yellow-500" : "text-red-500";
+      return h("div", { class: "flex items-center gap-2" }, [
+        h("p", { class: `font-bold ${colorClass}` }, `${pct}%`),
+        h("p", { class: "text-muted text-sm" }, `(${record.wins}/${record.total})`),
       ]);
     },
   },

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import type { DropdownMenuItem } from "#ui/types";
+import type { DropdownMenuItem } from "@nuxt/ui";
 
 const user = useSupabaseUser();
 const { auth } = useSupabaseClient();
@@ -80,6 +80,14 @@ async function logout() {
         </NuxtLink>
         <NuxtLink
           v-if="isAdmin"
+          to="/mlb/chat"
+          class="flex items-center gap-1.5 text-gray-600 hover:text-gray-900 transition-colors"
+        >
+          <UIcon name="i-lucide-bot" class="w-4 h-4" />
+          AI Chat
+        </NuxtLink>
+        <NuxtLink
+          v-if="isAdmin"
           to="/admin/dashboard"
           class="text-gray-600 hover:text-gray-900 transition-colors"
         >
@@ -135,15 +143,15 @@ async function logout() {
     <Transition
       enter-active-class="transition-all duration-300 ease-out"
       enter-from-class="max-h-0 opacity-0"
-      enter-to-class="max-h-48 opacity-100"
+      enter-to-class="max-h-64 opacity-100"
       leave-active-class="transition-all duration-200 ease-in"
-      leave-from-class="max-h-48 opacity-100"
+      leave-from-class="max-h-64 opacity-100"
       leave-to-class="max-h-0 opacity-0"
     >
       <div v-if="isMobileMenuOpen" class="lg:hidden overflow-hidden">
         <div class="container mx-auto px-4 pt-4 pb-4 space-y-4">
           <NuxtLink
-            to="/"
+            to="/dashboard/mlb"
             class="block text-gray-600 hover:text-gray-900 transition-colors py-2"
             @click="closeMobileMenu"
           >
@@ -162,6 +170,23 @@ async function logout() {
             @click="closeMobileMenu"
           >
             College Basketball
+          </NuxtLink>
+          <NuxtLink
+            v-if="isAdmin"
+            to="/mlb/chat"
+            class="flex items-center gap-1.5 text-gray-600 hover:text-gray-900 transition-colors py-2"
+            @click="closeMobileMenu"
+          >
+            <UIcon name="i-lucide-bot" class="w-4 h-4" />
+            AI Chat
+          </NuxtLink>
+          <NuxtLink
+            v-if="isAdmin"
+            to="/admin/dashboard"
+            class="block text-gray-600 hover:text-gray-900 transition-colors py-2"
+            @click="closeMobileMenu"
+          >
+            Admin
           </NuxtLink>
           <div
             v-if="!user"

@@ -42,32 +42,6 @@
       </div>
     </section>
 
-    <!-- Trusted By Section -->
-    <!-- <section class="py-16 px-4 lg:px-8">
-      <div class="container mx-auto text-center">
-        <p class="text-gray-400 mb-12">Trusted by <span class="text-white font-semibold">5,000+</span> smart bettors who consistently beat the books</p>
-
-        <div class="flex flex-wrap justify-center items-center gap-12 opacity-80">
-          <div class="text-center">
-            <div class="text-white font-bold text-3xl">73%</div>
-            <div class="text-gray-400 text-sm">Win Rate</div>
-          </div>
-          <div class="text-center">
-            <div class="text-white font-bold text-3xl">+15.2%</div>
-            <div class="text-gray-400 text-sm">ROI</div>
-          </div>
-          <div class="text-center">
-            <div class="text-white font-bold text-3xl">10K+</div>
-            <div class="text-gray-400 text-sm">Predictions</div>
-          </div>
-          <div class="text-center">
-            <div class="text-white font-bold text-3xl">24/7</div>
-            <div class="text-gray-400 text-sm">Analysis</div>
-          </div>
-        </div>
-      </div>
-    </section> -->
-
     <!-- Features Section -->
     <section id="features" class="py-20 px-4 lg:px-8">
       <div class="container mx-auto">
@@ -86,9 +60,7 @@
         <!-- Feature Cards -->
         <div class="grid grid-cols-1 lg:grid-cols-2 gap-8 mb-12">
           <!-- Real-time Analytics Card -->
-          <div
-            class="bg-white border border-gray-200 rounded-2xl p-8"
-          >
+          <div class="bg-white border border-gray-200 rounded-2xl p-8">
             <div
               class="w-12 h-12 bg-blue-600 rounded-lg flex items-center justify-center mb-6"
             >
@@ -117,9 +89,7 @@
           </div>
 
           <!-- Detailed AI Predictions Card -->
-          <div
-            class="bg-white border border-gray-200 rounded-2xl p-8"
-          >
+          <div class="bg-white border border-gray-200 rounded-2xl p-8">
             <div
               class="w-12 h-12 bg-cyan-600 rounded-lg flex items-center justify-center mb-6"
             >
@@ -149,9 +119,7 @@
         </div>
 
         <!-- Machine Learning Models Card -->
-        <div
-          class="bg-white border border-gray-200 rounded-2xl p-8"
-        >
+        <div class="bg-white border border-gray-200 rounded-2xl p-8">
           <div class="grid grid-cols-1 lg:grid-cols-2 gap-8 items-center">
             <div>
               <div
@@ -295,7 +263,8 @@
           </div>
           <div class="text-center md:text-right">
             <p class="text-gray-500 text-sm mb-2">
-              © {{ new Date().getFullYear() }} Edge AI Bets. All Rights Reserved.
+              © {{ new Date().getFullYear() }} Edge AI Bets. All Rights
+              Reserved.
             </p>
             <p class="text-gray-400 text-xs">
               21+ only. Bet responsibly. All predictions are for informational
