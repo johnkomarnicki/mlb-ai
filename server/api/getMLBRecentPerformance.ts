@@ -1,8 +1,16 @@
+import { Database } from "../../database.types";
 import { serverSupabaseServiceRole } from "#supabase/server";
 import { DateTime } from "luxon";
+import { exponentialMean } from "../utils/mlbStatsHelpers";
+import { fetchTeamSplits } from "../utils/fetchTeamSplits";
+
+// Aggregates recent per-game team and pitcher stats into a single row per
+// team using an exponentially weighted mean. The most recent game gets full
+// weight; previous games decay so a hot-or-cold trend over the past week
+// dominates the average rather than a flat 14-game smear.
 
 export default defineEventHandler(async (event) => {
-  const client = await serverSupabaseServiceRole(event);
+  const client = await serverSupabaseServiceRole<Database>(event);
 
   const { data: teamStatsRaw } = await client
     .from("teamStats")
@@ -25,11 +33,28 @@ export default defineEventHandler(async (event) => {
 
   const groupedPitchers = groupRecentPitcherStats(pitcherStatsRaw, 5);
 
+  // Season-level handedness splits for each team are fetched in parallel
+  // (~30 teams). Splits change slowly across a season — daily refresh is fine.
+  const teamSplits = await Promise.all(
+    groupedTeams.map(async (t) => ({
+      teamId: t.teamId,
+      splits: await fetchTeamSplits(t.teamId),
+    }))
+  );
+  const splitsById = new Map(teamSplits.map((s) => [s.teamId, s.splits]));
+
   const merged = groupedTeams.map((team) => {
     const pitcher = groupedPitchers.find((p) => p.teamId === team.teamId) || {};
+    const splits = splitsById.get(team.teamId);
     return {
       ...team,
       ...pitcher,
+      opsVsLhp: splits?.vsLhp.ops ?? null,
+      opsVsRhp: splits?.vsRhp.ops ?? null,
+      kPctVsLhp: splits?.vsLhp.kPct ?? null,
+      kPctVsRhp: splits?.vsRhp.kPct ?? null,
+      bbPctVsLhp: splits?.vsLhp.bbPct ?? null,
+      bbPctVsRhp: splits?.vsRhp.bbPct ?? null,
       createdAt: DateTime.now().toUTC().toISO(),
     };
   });
@@ -43,7 +68,6 @@ export default defineEventHandler(async (event) => {
 
 // --- Helpers ---
 function groupRecentTeamStats(data: any[], limitPerTeam: number) {
-  console.log(data);
   const sorted = [...data].sort((a, b) => {
     if (a.teamId !== b.teamId) return a.teamId - b.teamId;
     return new Date(b.gameDate).getTime() - new Date(a.gameDate).getTime();
@@ -57,7 +81,7 @@ function groupRecentTeamStats(data: any[], limitPerTeam: number) {
   }
 
   return Object.entries(grouped).map(([teamId, rows]) => {
-    const values = aggregateAverages(rows as any[]);
+    const values = aggregateWeighted(rows as any[]);
     return { teamId: Number(teamId), ...values };
   });
 }
@@ -76,14 +100,14 @@ function groupRecentPitcherStats(data: any[], limitPerTeam: number) {
   }
 
   return Object.entries(grouped).map(([teamId, rows]) => {
-    const values = aggregateAverages(rows as any[], true);
+    const values = aggregateWeighted(rows as any[], true);
     return { teamId: Number(teamId), ...values };
   });
 }
 
-function aggregateAverages(rows: any[], isPitcher = false) {
+function aggregateWeighted(rows: any[], isPitcher = false) {
   const fields = isPitcher
-    ? ["era", "whip", "so9", "bb9", "hr9", "inningsPitched"]
+    ? ["era", "whip", "so9", "bb9", "hr9", "fip", "inningsPitched"]
     : [
         "teamName",
         "battingAvg",
@@ -111,14 +135,13 @@ function aggregateAverages(rows: any[], isPitcher = false) {
     if (field === "teamName") {
       result.teamName = rows[rows.length - 1].teamName;
     } else {
+      // rows are sorted newest-first; exponentialMean weights index 0 heaviest.
       const values = rows
         .map((r) => parseFloat(r[field]))
         .filter((v) => !isNaN(v));
-      const avg = values.length
-        ? values.reduce((a, b) => a + b, 0) / values.length
-        : null;
+      const avg = exponentialMean(values);
       const key = isPitcher ? `pitcher${capitalize(field)}` : field;
-      result[key] = avg !== null ? +avg.toFixed(3) : null;
+      result[key] = avg;
     }
   }
 

@@ -1,6 +1,7 @@
 import { Database } from "../../database.types";
 import { serverSupabaseServiceRole } from "#supabase/server";
 import { DateTime } from "luxon";
+import { computeFIP } from "../utils/mlbStatsHelpers";
 
 export default defineEventHandler(async (event) => {
   const client = await serverSupabaseServiceRole<Database>(event);
@@ -72,41 +73,10 @@ export default defineEventHandler(async (event) => {
         const teamName = teamKey === "home" ? homeTeam.name : awayTeam.name;
         const teamId = teamKey === "home" ? homeTeam.id : awayTeam.id;
 
-        if (startingPitcherId) {
-          const player = teamBox.players[`ID${startingPitcherId}`];
-          const stats = player.stats.pitching || {};
-          const ip = convertIP(stats.inningsPitched);
-          const er = stats.earnedRuns || 0;
-
-          await client
-            .from("pitcherStats")
-            .upsert(
-              {
-                gameId,
-                gameDate: gameDateEST,
-                pitcherId: player.person.id,
-                pitcherName: player.person.fullName,
-                team: teamKey,
-                teamId,
-                teamName,
-                era: ip ? +((er / ip) * 9).toFixed(2) : null,
-                whip: ip
-                  ? +((stats.baseOnBalls + stats.hits) / ip).toFixed(2)
-                  : null,
-                so9: ip ? +((stats.strikeOuts / ip) * 9).toFixed(2) : null,
-                bb9: ip ? +((stats.baseOnBalls / ip) * 9).toFixed(2) : null,
-                hr9: ip ? +((stats.homeRuns / ip) * 9).toFixed(2) : null,
-                inningsPitched: ip,
-                wins: stats.wins || 0,
-                losses: stats.losses || 0,
-                isStarter: true,
-              },
-              { onConflict: "gameId,teamId" }
-            )
-            .select("*");
-        }
-
-        // Bullpen stats
+        // Persist every pitcher (starter + relievers) so bullpen availability
+        // queries have per-outing rows to scan. Unique conflict key is
+        // (gameId, pitcherId) — see migration.
+        const pitcherRows: any[] = [];
         let bullpen_ip = 0,
           bullpen_so = 0,
           bullpen_bb = 0,
@@ -114,18 +84,50 @@ export default defineEventHandler(async (event) => {
           bullpen_hits = 0;
 
         for (const p of Object.values(teamBox.players)) {
-          if (
-            p.position.code === "1" &&
-            p.stats?.pitching?.gamesStarted === 0
-          ) {
-            const stat = p.stats.pitching;
-            const ip = convertIP(stat.inningsPitched);
+          if (p.position.code !== "1" || !p.stats?.pitching) continue;
+          const stat = p.stats.pitching;
+          const ip = convertIP(stat.inningsPitched);
+          if (ip <= 0) continue;
+          const isStarter = p.person?.id === startingPitcherId;
+          const hr = stat.homeRuns || 0;
+          const bb = stat.baseOnBalls || 0;
+          const so = stat.strikeOuts || 0;
+          const er = stat.earnedRuns || 0;
+          const hits = stat.hits || 0;
+
+          pitcherRows.push({
+            gameId,
+            gameDate: gameDateEST,
+            pitcherId: p.person.id,
+            pitcherName: p.person.fullName,
+            team: teamKey,
+            teamId,
+            teamName,
+            era: +((er / ip) * 9).toFixed(2),
+            whip: +((bb + hits) / ip).toFixed(2),
+            so9: +((so / ip) * 9).toFixed(2),
+            bb9: +((bb / ip) * 9).toFixed(2),
+            hr9: +((hr / ip) * 9).toFixed(2),
+            fip: computeFIP(hr, bb, so, ip),
+            inningsPitched: ip,
+            wins: stat.wins || 0,
+            losses: stat.losses || 0,
+            isStarter,
+          });
+
+          if (!isStarter) {
             bullpen_ip += ip;
-            bullpen_so += stat.strikeOuts || 0;
-            bullpen_bb += stat.baseOnBalls || 0;
-            bullpen_er += stat.earnedRuns || 0;
-            bullpen_hits += stat.hits || 0;
+            bullpen_so += so;
+            bullpen_bb += bb;
+            bullpen_er += er;
+            bullpen_hits += hits;
           }
+        }
+
+        if (pitcherRows.length) {
+          await client
+            .from("pitcherStats")
+            .upsert(pitcherRows, { onConflict: "gameId,pitcherId" });
         }
 
         const batting = teamBox.teamStats?.batting || {};

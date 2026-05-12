@@ -325,7 +325,7 @@ const columns: TableColumn<MLBData>[] = [
 
 const gameInsight = ref(false);
 const selectedRow = ref<MLBData | undefined>(undefined);
-function doSomething(row: TableRow<MLBData>, e?: Event) {
+function doSomething(_e: Event, row: TableRow<MLBData>) {
   selectedRow.value = row.original;
   gameInsight.value = true;
 }

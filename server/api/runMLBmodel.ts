@@ -22,8 +22,16 @@ export default defineEventHandler(async (event) => {
       method: 'GET',
       baseURL: useRuntimeConfig().public.apiBase
     });
-    
-    // Step 4: Trigger external ML model via webhook
+
+    // Step 4: Compute bullpen availability (must run after recentTeamPerformance
+    // because it updates rows on that same table).
+    console.log('🛟 Computing bullpen availability...');
+    await $fetch('/api/getBullpenAvailability', {
+      method: 'GET',
+      baseURL: useRuntimeConfig().public.apiBase
+    });
+
+    // Step 5: Trigger external ML model via webhook
     console.log('🤖 Triggering external ML model...');
     const modelResult = await $fetch('https://johnkomarnicki.app.n8n.cloud/webhook/f01b7703-b14c-4e3e-b75d-e12f8ba81e13', {
       method: 'GET',
