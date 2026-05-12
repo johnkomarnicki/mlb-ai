@@ -135,6 +135,12 @@ export default defineEventHandler(async (event) => {
 
       const homeLineup = extractLineup(liveJson, "home");
       const awayLineup = extractLineup(liveJson, "away");
+      // Both sides must have a full 9-batter order posted before downstream
+      // workflows treat this matchup as predictable. lineupReady gets refreshed
+      // on every run of this endpoint; predictionRan is NOT included in the
+      // upsert payload below so re-running won't reset it.
+      const lineupReady =
+        (homeLineup?.length ?? 0) === 9 && (awayLineup?.length ?? 0) === 9;
 
       records.push({
         gameId,
@@ -179,6 +185,7 @@ export default defineEventHandler(async (event) => {
         awayLineup,
         homeLineupHandedness: lineupHandednessSummary(homeLineup),
         awayLineupHandedness: lineupHandednessSummary(awayLineup),
+        lineupReady,
         createdAt: new Date().toISOString(),
       });
     }

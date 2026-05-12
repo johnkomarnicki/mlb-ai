@@ -31,6 +31,29 @@ alter table "todaysGames" add column if not exists "homeLineup" jsonb;
 alter table "todaysGames" add column if not exists "awayLineup" jsonb;
 alter table "todaysGames" add column if not exists "homeLineupHandedness" text;
 alter table "todaysGames" add column if not exists "awayLineupHandedness" text;
+alter table "todaysGames" add column if not exists "lineupReady" boolean default false;
+alter table "todaysGames" add column if not exists "predictionRan" boolean default false;
+alter table "todaysGames" add column if not exists "predictionRanAt" timestamptz;
+
+-- Trigger: when a row lands in gamePredictions, automatically flip the
+-- matching todaysGames row's predictionRan flag. Keeps "have we predicted
+-- this game yet?" state in one source of truth without n8n needing to remember
+-- to do it.
+create or replace function mark_prediction_ran()
+returns trigger as $$
+begin
+  update "todaysGames"
+     set "predictionRan" = true,
+         "predictionRanAt" = now()
+   where "gameId" = new."gameId";
+  return new;
+end;
+$$ language plpgsql;
+
+drop trigger if exists trg_mark_prediction_ran on "gamePredictions";
+create trigger trg_mark_prediction_ran
+  after insert on "gamePredictions"
+  for each row execute function mark_prediction_ran();
 
 -- 1b. pitcherStats: FIP + per-reliever rows (one row per pitcher per game)
 alter table "pitcherStats" add column if not exists "fip" numeric;
@@ -112,6 +135,38 @@ After running, regenerate types:
 ```bash
 npx supabase gen types typescript --project-id <your-id> > database.types.ts
 ```
+
+## 1f. New flow: incremental, lineup-aware predictions
+
+With `lineupReady` and `predictionRan` on `todaysGames`, the model can be run multiple times throughout the day and will only predict games it hasn't already predicted *and* whose lineups are confirmed.
+
+The new daily flow:
+
+```
+1. Run getMLBDailyMatchUps (refreshes lineupReady, leaves predictionRan untouched)
+2. n8n queries todaysGames WHERE gameDate = today
+                          AND lineupReady = true
+                          AND predictionRan = false
+3. Model predicts those games and writes to gamePredictions
+4. Postgres trigger flips predictionRan = true automatically
+5. Wait, repeat from step 1 until all games predicted
+```
+
+In your n8n workflow, the Supabase node that fetches today's games to predict should filter like this:
+
+```sql
+select *
+from "todaysGames"
+where "gameDate" = current_date
+  and "lineupReady" = true
+  and "predictionRan" = false
+```
+
+Or in the Supabase node's filter UI: `gameDate = today`, `lineupReady = true`, `predictionRan = false`.
+
+**Why the trigger and not an explicit n8n step?** The trigger guarantees `predictionRan` flips even if your n8n run partially fails or someone runs the model manually. Single source of truth, can't be forgotten. If you'd rather control it from n8n, drop the trigger from the migration and add a Supabase "Update Row" node after the gamePredictions write that sets `predictionRan = true` for that gameId.
+
+**Reset / re-run a game**: if you ever want to re-predict a game (e.g. lineups changed late), set `predictionRan = false` on that row in Supabase and the next workflow run picks it up.
 
 ## 2. Update the n8n workflow
 

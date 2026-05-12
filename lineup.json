@@ -1,0 +1,108 @@
+{
+  "name": "MLB Lineup Readiness Check",
+  "nodes": [
+    {
+      "parameters": {},
+      "id": "trigger-manual",
+      "name": "When clicked",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [240, 300]
+    },
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "minutes",
+              "minutesInterval": 15
+            }
+          ]
+        }
+      },
+      "id": "trigger-schedule",
+      "name": "Every 15 min",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [240, 480],
+      "disabled": true
+    },
+    {
+      "parameters": {
+        "jsCode": "// Lineup readiness check for today's MLB slate\nconst today = new Date().toISOString().slice(0, 10);\n\nconst scheduleRes = await fetch(\n  `https://statsapi.mlb.com/api/v1/schedule?sportId=1&date=${today}`\n);\nconst scheduleJson = await scheduleRes.json();\nconst games = scheduleJson?.dates?.[0]?.games || [];\n\nif (!games.length) {\n  return [{ json: { date: today, totalGames: 0, lineupsPosted: 0, allPosted: false, pctPosted: 0, missing: [], games: [] } }];\n}\n\nconst details = await Promise.all(\n  games.map(async (g) => {\n    const gameId = g.gamePk;\n    const matchup = `${g.teams.away.team.name} @ ${g.teams.home.team.name}`;\n    try {\n      const liveRes = await fetch(\n        `https://statsapi.mlb.com/api/v1.1/game/${gameId}/feed/live`\n      );\n      const live = await liveRes.json();\n      const homeOrder = live?.liveData?.boxscore?.teams?.home?.battingOrder || [];\n      const awayOrder = live?.liveData?.boxscore?.teams?.away?.battingOrder || [];\n      const status = live?.gameData?.status?.detailedState || \"Unknown\";\n      const gameTime = live?.gameData?.datetime?.dateTime || g.gameDate;\n\n      const skipForStatus = status === \"Postponed\" || status === \"Cancelled\" || status === \"Suspended\";\n      const homePosted = homeOrder.length === 9;\n      const awayPosted = awayOrder.length === 9;\n\n      return {\n        gameId,\n        matchup,\n        gameTime,\n        status,\n        homeLineupPosted: homePosted,\n        awayLineupPosted: awayPosted,\n        bothPosted: skipForStatus || (homePosted && awayPosted),\n        skipped: skipForStatus,\n      };\n    } catch (err) {\n      return { gameId, matchup, error: String(err), bothPosted: false };\n    }\n  })\n);\n\nconst playable = details.filter((d) => !d.skipped);\nconst lineupsPosted = playable.filter((d) => d.bothPosted).length;\nconst totalGames = playable.length;\nconst missing = playable.filter((d) => !d.bothPosted);\n\nreturn [\n  {\n    json: {\n      date: today,\n      totalGames,\n      lineupsPosted,\n      allPosted: totalGames > 0 && lineupsPosted === totalGames,\n      pctPosted: totalGames > 0 ? +(lineupsPosted / totalGames).toFixed(2) : 0,\n      missing: missing.map((m) => m.matchup),\n      games: details,\n    },\n  },\n];\n"
+      },
+      "id": "code-check",
+      "name": "Check Lineups",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [480, 380]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict"
+          },
+          "conditions": [
+            {
+              "id": "all-posted",
+              "leftValue": "={{ $json.allPosted }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "if-all-posted",
+      "name": "All lineups posted?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [720, 380]
+    },
+    {
+      "parameters": {
+        "url": "https://YOUR-DOMAIN.com/api/runMLBModel",
+        "options": {}
+      },
+      "id": "trigger-model",
+      "name": "Trigger MLB Model",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [960, 280]
+    },
+    {
+      "parameters": {},
+      "id": "noop-wait",
+      "name": "Wait and try again",
+      "type": "n8n-nodes-base.noOp",
+      "typeVersion": 1,
+      "position": [960, 480]
+    }
+  ],
+  "connections": {
+    "When clicked": {
+      "main": [[{ "node": "Check Lineups", "type": "main", "index": 0 }]]
+    },
+    "Every 15 min": {
+      "main": [[{ "node": "Check Lineups", "type": "main", "index": 0 }]]
+    },
+    "Check Lineups": {
+      "main": [[{ "node": "All lineups posted?", "type": "main", "index": 0 }]]
+    },
+    "All lineups posted?": {
+      "main": [
+        [{ "node": "Trigger MLB Model", "type": "main", "index": 0 }],
+        [{ "node": "Wait and try again", "type": "main", "index": 0 }]
+      ]
+    }
+  },
+  "settings": { "executionOrder": "v1" }
+}
