@@ -5,7 +5,6 @@ import { DateTime } from "luxon";
 import { fetchAndStoreWeather } from "../utils/fetchAndStoreWeather";
 import { fetchPitcherSplits } from "../utils/fetchPitcherSplits";
 import { getParkFactor } from "../utils/parkFactors";
-import { extractLineup, lineupHandednessSummary } from "../utils/extractLineup";
 
 export default defineEventHandler(async (event) => {
   try {
@@ -133,15 +132,6 @@ export default defineEventHandler(async (event) => {
         fetchDaysRest(awayPitcher?.id, localDate ?? today!),
       ]);
 
-      const homeLineup = extractLineup(liveJson, "home");
-      const awayLineup = extractLineup(liveJson, "away");
-      // Both sides must have a full 9-batter order posted before downstream
-      // workflows treat this matchup as predictable. lineupReady gets refreshed
-      // on every run of this endpoint; predictionRan is NOT included in the
-      // upsert payload below so re-running won't reset it.
-      const lineupReady =
-        (homeLineup?.length ?? 0) === 9 && (awayLineup?.length ?? 0) === 9;
-
       records.push({
         gameId,
         gameDate: localDate,
@@ -181,11 +171,15 @@ export default defineEventHandler(async (event) => {
         awayStarterKPctVsLhb: awaySplits.vsLhb.kPct,
         awayStarterKPctVsRhb: awaySplits.vsRhb.kPct,
         awayStarterDaysRest: awayDaysRest,
-        homeLineup,
-        awayLineup,
-        homeLineupHandedness: lineupHandednessSummary(homeLineup),
-        awayLineupHandedness: lineupHandednessSummary(awayLineup),
-        lineupReady,
+        // Explicitly cleared (not omitted) so upsert-on-conflict resets any
+        // stale value left on a row from before the lineup feature was
+        // removed — omitting these keys would leave old true/populated
+        // values untouched forever.
+        homeLineup: null,
+        awayLineup: null,
+        homeLineupHandedness: null,
+        awayLineupHandedness: null,
+        lineupReady: false,
         createdAt: new Date().toISOString(),
       });
     }

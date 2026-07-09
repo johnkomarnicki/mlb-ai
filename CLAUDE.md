@@ -55,6 +55,11 @@ Key tables:
 - `recentTeamPerformance` - Aggregated recent stats
 - `environment` - Weather and stadium conditions
 - `playoff_brackets` - User postseason predictions
+- `vegasLines` - Moneylines fetched for Monte Carlo market blending
+- `simulationPredictions` - Individual Monte Carlo run results (1000 rows/game)
+- `simulationResults` - Aggregated Monte Carlo win probability, scores, and grade per game
+- `teamHomeAwaySplits` - Home/road rolling performance splits per team
+- `teamDayNightSplits` - Day/night rolling performance splits per team
 
 ## ML Workflow Architecture
 
@@ -66,7 +71,11 @@ The application orchestrates an automated daily workflow:
    - Gathers team statistics via `getMLBStats.ts`
    - Collects recent performance data via `getMLBRecentPerformance.ts`
    - Retrieves weather conditions via `fetchAndStoreWeather.ts`
-3. **External ML Model** triggered via n8n.cloud webhook
+   - Computes bullpen availability via `getBullpenAvailability.ts`
+   - Fetches Vegas moneylines via `getVegasLines.ts`
+3. **Two independent prediction sources run in parallel** once the above completes:
+   - **External ML Model** triggered via n8n.cloud webhook, writes to `gamePredictions`
+   - **Monte Carlo simulation** (`runMonteCarloSimulation.ts`, local, no LLM call) — 1000 negative-binomial runs per game, writes to `simulationPredictions`/`simulationResults`
 4. **Results Storage** in Supabase with real-time updates to UI
 
 ## Authentication & Data Access
@@ -84,12 +93,15 @@ Required environment variables:
 - `SUPABASE_URL` - Supabase project URL
 - `SUPABASE_KEY` - Supabase anon key
 - `OPENWEATHER_API_KEY` - Weather data API key
+- `ODDS_API_KEY` - [The Odds API](https://the-odds-api.com/) key, used to fetch moneylines for the Monte Carlo simulation's market blending (`server/api/getVegasLines.ts`)
 - `NUXT_PUBLIC_SITE_URL` - Public site URL for production
 
 ## Key Features & Pages
 
 ### Main Features
-- **/mlb** - Interactive predictions table with sortable columns, date picker, and detailed analysis modals
+- **/mlb** - Redirects to `/mlb/predictions`
+- **/mlb/predictions** - Interactive AI (LLM/n8n) predictions table with sortable columns, date picker, and detailed analysis modals
+- **/mlb/simulation** - Monte Carlo simulation output (`simulationResults`/`simulationPredictions`), same table/date-picker pattern as `/mlb/predictions`. Both share the `MlbPredictionTabs` sub-nav component.
 - **/mlb/postseason/[userId]** - Playoff bracket builder with countdown timer (locks Sept 30, 2025 1:08 PM EST)
 - **/dashboard/mlb** - User dashboard showing top games by AI grade and historical accuracy
 - **/admin/dashboard** - Manual ML workflow triggering (admin only)
@@ -115,7 +127,11 @@ Required environment variables:
 - `/api/runMLBModel` - Orchestrates entire ML workflow
 - `/api/getMLBDailyMatchUps` - Fetches today's games and weather
 - `/api/getMLBStats` - Fetches yesterday's game results
-- `/api/getMLBRecentPerformance` - Aggregates recent team/pitcher stats
+- `/api/getMLBRecentPerformance` - Aggregates recent team/pitcher stats (incl. home/road and day/night splits)
+- `/api/getBullpenAvailability` - Computes bullpen fatigue rating per team
+- `/api/getVegasLines` - Fetches today's moneylines for Monte Carlo market blending
+- `/api/runMonteCarloSimulation` - Runs the 20-iteration local simulation, writes simulationPredictions/simulationResults
+- `/api/backfillDayNightSplits` - One-time manual backfill of `games.isDayGame` for historical rows
 - `/api/evaluatePredictions` - Updates predictions with actual outcomes
 
 ## Data Processing Details

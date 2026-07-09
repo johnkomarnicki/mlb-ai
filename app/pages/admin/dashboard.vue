@@ -55,10 +55,15 @@ async function runMlbModel() {
     await $fetch("/api/getMLBDailyMatchUps", { method: "GET" });
     await $fetch("/api/getMLBStats", { method: "GET" });
     await $fetch("/api/getMLBRecentPerformance", { method: "GET" });
-    await $fetch(
-      "https://johnkomarnicki.app.n8n.cloud/webhook/f01b7703-b14c-4e3e-b75d-e12f8ba81e13",
-      { method: "GET" },
-    );
+    await $fetch("/api/getBullpenAvailability", { method: "GET" });
+    await $fetch("/api/getVegasLines", { method: "GET" });
+    await Promise.all([
+      $fetch("/api/runMonteCarloSimulation", { method: "GET" }),
+      $fetch(
+        "https://johnkomarnicki.app.n8n.cloud/webhook/f01b7703-b14c-4e3e-b75d-e12f8ba81e13",
+        { method: "GET" },
+      ),
+    ]);
     recordRun("MLB Model Workflow");
     toast.add({ title: "Success!", color: "primary" });
   } catch {

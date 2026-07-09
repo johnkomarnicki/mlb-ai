@@ -1,7 +1,7 @@
 import { Database } from "../../database.types";
 import { serverSupabaseServiceRole } from "#supabase/server";
 import { DateTime } from "luxon";
-import { computeFIP } from "../utils/mlbStatsHelpers";
+import { computeFIP, isDayGame } from "../utils/mlbStatsHelpers";
 
 export default defineEventHandler(async (event) => {
   const client = await serverSupabaseServiceRole<Database>(event);
@@ -44,6 +44,7 @@ export default defineEventHandler(async (event) => {
         {
           gameId,
           gameDate: gameDateEST,
+          isDayGame: isDayGame(game.gameDate),
           homeId: homeTeam.id,
           homeTeam: homeTeam.name,
           awayId: awayTeam.id,

@@ -7,50 +7,119 @@ export type Json =
   | Json[]
 
 export type Database = {
+  // Allows to automatically instantiate createClient with right options
+  // instead of createClient<Database, { PostgrestVersion: 'XX' }>(URL, KEY)
+  __InternalSupabase: {
+    PostgrestVersion: "14.1"
+  }
+  graphql_public: {
+    Tables: {
+      [_ in never]: never
+    }
+    Views: {
+      [_ in never]: never
+    }
+    Functions: {
+      graphql: {
+        Args: {
+          extensions?: Json
+          operationName?: string
+          query?: string
+          variables?: Json
+        }
+        Returns: Json
+      }
+    }
+    Enums: {
+      [_ in never]: never
+    }
+    CompositeTypes: {
+      [_ in never]: never
+    }
+  }
   public: {
     Tables: {
       cbbGamePredictions: {
         Row: {
-          id: string
+          awayTeamName: string
+          createdAt: string | null
           gameDate: string
           gameTime: string | null
-          homeTeamName: string
-          awayTeamName: string
-          predictedHomeScore: number | null
-          predictedAwayScore: number | null
-          predictedTotalScore: number | null
-          vegasTotal: number | null
           grade: string | null
+          homeTeamName: string
+          id: string
+          predictedAwayScore: number | null
+          predictedHomeScore: number | null
+          predictedTotalScore: number | null
           teamEdgeName: string | null
-          createdAt: string | null
+          vegasTotal: number | null
         }
         Insert: {
-          id?: string
+          awayTeamName: string
+          createdAt?: string | null
           gameDate: string
           gameTime?: string | null
-          homeTeamName: string
-          awayTeamName: string
-          predictedHomeScore?: number | null
-          predictedAwayScore?: number | null
-          predictedTotalScore?: number | null
-          vegasTotal?: number | null
           grade?: string | null
+          homeTeamName: string
+          id?: string
+          predictedAwayScore?: number | null
+          predictedHomeScore?: number | null
+          predictedTotalScore?: number | null
           teamEdgeName?: string | null
-          createdAt?: string | null
+          vegasTotal?: number | null
         }
         Update: {
-          id?: string
+          awayTeamName?: string
+          createdAt?: string | null
           gameDate?: string
           gameTime?: string | null
-          homeTeamName?: string
-          awayTeamName?: string
-          predictedHomeScore?: number | null
-          predictedAwayScore?: number | null
-          predictedTotalScore?: number | null
-          vegasTotal?: number | null
           grade?: string | null
+          homeTeamName?: string
+          id?: string
+          predictedAwayScore?: number | null
+          predictedHomeScore?: number | null
+          predictedTotalScore?: number | null
           teamEdgeName?: string | null
-          createdAt?: string | null
+          vegasTotal?: number | null
+        }
+        Relationships: []
+      }
+      dailyParlayPicks: {
+        Row: {
+          created_at: string | null
+          createdBy: string | null
+          fanDuelLink: string | null
+          gameIds: string[]
+          games: Json
+          id: string
+          odds: string | null
+          parlayDate: string
+          totalGames: number | null
+          updated_at: string | null
+        }
+        Insert: {
+          created_at?: string | null
+          createdBy?: string | null
+          fanDuelLink?: string | null
+          gameIds: string[]
+          games: Json
+          id?: string
+          odds?: string | null
+          parlayDate: string
+          totalGames?: number | null
+          updated_at?: string | null
+        }
+        Update: {
+          created_at?: string | null
+          createdBy?: string | null
+          fanDuelLink?: string | null
+          gameIds?: string[]
+          games?: Json
+          id?: string
+          odds?: string | null
+          parlayDate?: string
+          totalGames?: number | null
+          updated_at?: string | null
         }
         Relationships: []
       }
@@ -85,127 +154,245 @@ export type Database = {
           windDirection?: string | null
           windSpeed?: number | null
         }
-        Relationships: [
-          {
-            foreignKeyName: "environment_gameId_fkey"
-            columns: ["gameId"]
-            isOneToOne: true
-            referencedRelation: "games"
-            referencedColumns: ["gameId"]
-          },
-        ]
+        Relationships: []
+      }
+      firstInningPredictions: {
+        Row: {
+          awayteamid: number
+          awayteamname: string | null
+          awayteamobp: number | null
+          awayteamops: number | null
+          awayteamrunspergame: number | null
+          confidence: number | null
+          createdat: string | null
+          gamedate: string
+          gameid: number
+          homestarterbb9: number | null
+          homestarterera: number | null
+          homestarterso9: number | null
+          homestarterwhip: number | null
+          hometeamid: number
+          hometeamname: string | null
+          id: string
+          modelversion: string | null
+          norunprobability: number | null
+          weatherfactor: number | null
+        }
+        Insert: {
+          awayteamid: number
+          awayteamname?: string | null
+          awayteamobp?: number | null
+          awayteamops?: number | null
+          awayteamrunspergame?: number | null
+          confidence?: number | null
+          createdat?: string | null
+          gamedate: string
+          gameid: number
+          homestarterbb9?: number | null
+          homestarterera?: number | null
+          homestarterso9?: number | null
+          homestarterwhip?: number | null
+          hometeamid: number
+          hometeamname?: string | null
+          id?: string
+          modelversion?: string | null
+          norunprobability?: number | null
+          weatherfactor?: number | null
+        }
+        Update: {
+          awayteamid?: number
+          awayteamname?: string | null
+          awayteamobp?: number | null
+          awayteamops?: number | null
+          awayteamrunspergame?: number | null
+          confidence?: number | null
+          createdat?: string | null
+          gamedate?: string
+          gameid?: number
+          homestarterbb9?: number | null
+          homestarterera?: number | null
+          homestarterso9?: number | null
+          homestarterwhip?: number | null
+          hometeamid?: number
+          hometeamname?: string | null
+          id?: string
+          modelversion?: string | null
+          norunprobability?: number | null
+          weatherfactor?: number | null
+        }
+        Relationships: []
       }
       gamePredictions: {
         Row: {
+          actualAwayScore: number | null
+          actualHomeScore: number | null
+          actualTotalScore: number | null
           awayTeamId: number
           awayTeamName: string | null
           createdAt: string | null
           gameDate: string
           gameId: number
+          gameTime: string | null
           grade: string | null
           homeTeamId: number
           homeTeamName: string | null
           id: string
+          pickCorrect: boolean | null
           predictedAwayScore: number | null
           predictedHomeScore: number | null
           predictedTotalScore: number | null
+          roiAt100: number | null
+          scoreError: number | null
           summary: string | null
           teamEdgeId: number | null
           teamEdgeName: string | null
+          teamEdgeOdds: number | null
+          totalError: number | null
           vegasOdds: number | null
+          winningTeam: number | null
         }
         Insert: {
+          actualAwayScore?: number | null
+          actualHomeScore?: number | null
+          actualTotalScore?: number | null
           awayTeamId: number
           awayTeamName?: string | null
           createdAt?: string | null
           gameDate: string
           gameId: number
+          gameTime?: string | null
           grade?: string | null
           homeTeamId: number
           homeTeamName?: string | null
           id?: string
+          pickCorrect?: boolean | null
           predictedAwayScore?: number | null
           predictedHomeScore?: number | null
           predictedTotalScore?: number | null
+          roiAt100?: number | null
+          scoreError?: number | null
           summary?: string | null
           teamEdgeId?: number | null
           teamEdgeName?: string | null
+          teamEdgeOdds?: number | null
+          totalError?: number | null
           vegasOdds?: number | null
+          winningTeam?: number | null
         }
         Update: {
+          actualAwayScore?: number | null
+          actualHomeScore?: number | null
+          actualTotalScore?: number | null
           awayTeamId?: number
           awayTeamName?: string | null
           createdAt?: string | null
           gameDate?: string
           gameId?: number
+          gameTime?: string | null
           grade?: string | null
           homeTeamId?: number
           homeTeamName?: string | null
           id?: string
+          pickCorrect?: boolean | null
           predictedAwayScore?: number | null
           predictedHomeScore?: number | null
           predictedTotalScore?: number | null
+          roiAt100?: number | null
+          scoreError?: number | null
           summary?: string | null
           teamEdgeId?: number | null
           teamEdgeName?: string | null
+          teamEdgeOdds?: number | null
+          totalError?: number | null
           vegasOdds?: number | null
+          winningTeam?: number | null
         }
         Relationships: []
       }
       gamePredictionsBeta: {
         Row: {
+          actualAwayScore: number | null
+          actualHomeScore: number | null
+          actualTotalScore: number | null
           awayTeamId: number
           awayTeamName: string | null
           createdAt: string | null
           gameDate: string
           gameId: number
+          gameTime: string | null
           grade: string | null
           homeTeamId: number
           homeTeamName: string | null
           id: string
+          pickCorrect: boolean | null
           predictedAwayScore: number | null
           predictedHomeScore: number | null
           predictedTotalScore: number | null
+          roiAt100: number | null
+          scoreError: number | null
           summary: string | null
           teamEdgeId: number | null
           teamEdgeName: string | null
+          teamEdgeOdds: number | null
+          totalError: number | null
           vegasOdds: number | null
+          winningTeam: number | null
         }
         Insert: {
+          actualAwayScore?: number | null
+          actualHomeScore?: number | null
+          actualTotalScore?: number | null
           awayTeamId: number
           awayTeamName?: string | null
           createdAt?: string | null
           gameDate: string
           gameId: number
+          gameTime?: string | null
           grade?: string | null
           homeTeamId: number
           homeTeamName?: string | null
           id?: string
+          pickCorrect?: boolean | null
           predictedAwayScore?: number | null
           predictedHomeScore?: number | null
           predictedTotalScore?: number | null
+          roiAt100?: number | null
+          scoreError?: number | null
           summary?: string | null
           teamEdgeId?: number | null
           teamEdgeName?: string | null
+          teamEdgeOdds?: number | null
+          totalError?: number | null
           vegasOdds?: number | null
+          winningTeam?: number | null
         }
         Update: {
+          actualAwayScore?: number | null
+          actualHomeScore?: number | null
+          actualTotalScore?: number | null
           awayTeamId?: number
           awayTeamName?: string | null
           createdAt?: string | null
           gameDate?: string
           gameId?: number
+          gameTime?: string | null
           grade?: string | null
           homeTeamId?: number
           homeTeamName?: string | null
           id?: string
+          pickCorrect?: boolean | null
           predictedAwayScore?: number | null
           predictedHomeScore?: number | null
           predictedTotalScore?: number | null
+          roiAt100?: number | null
+          scoreError?: number | null
           summary?: string | null
           teamEdgeId?: number | null
           teamEdgeName?: string | null
+          teamEdgeOdds?: number | null
+          totalError?: number | null
           vegasOdds?: number | null
+          winningTeam?: number | null
         }
         Relationships: []
       }
@@ -223,6 +410,7 @@ export type Database = {
           homeTeam: string | null
           homeWin: boolean | null
           id: string
+          isDayGame: boolean | null
         }
         Insert: {
           awayId?: number | null
@@ -237,6 +425,7 @@ export type Database = {
           homeTeam?: string | null
           homeWin?: boolean | null
           id?: string
+          isDayGame?: boolean | null
         }
         Update: {
           awayId?: number | null
@@ -251,6 +440,7 @@ export type Database = {
           homeTeam?: string | null
           homeWin?: boolean | null
           id?: string
+          isDayGame?: boolean | null
         }
         Relationships: []
       }
@@ -259,6 +449,7 @@ export type Database = {
           bb9: number | null
           createdAt: string | null
           era: number | null
+          fip: number | null
           gameDate: string | null
           gameId: number
           hr9: number | null
@@ -279,6 +470,7 @@ export type Database = {
           bb9?: number | null
           createdAt?: string | null
           era?: number | null
+          fip?: number | null
           gameDate?: string | null
           gameId: number
           hr9?: number | null
@@ -299,6 +491,7 @@ export type Database = {
           bb9?: number | null
           createdAt?: string | null
           era?: number | null
+          fip?: number | null
           gameDate?: string | null
           gameId?: number
           hr9?: number | null
@@ -325,11 +518,121 @@ export type Database = {
           },
         ]
       }
+      playoff_brackets: {
+        Row: {
+          al_championship_winner: number | null
+          al_division_1_winner: number | null
+          al_division_2_winner: number | null
+          al_wildcard_1_winner: number | null
+          al_wildcard_2_winner: number | null
+          bracket_name: string | null
+          completed: boolean | null
+          created_at: string | null
+          id: string
+          last_scored_at: string | null
+          nl_championship_winner: number | null
+          nl_division_1_winner: number | null
+          nl_division_2_winner: number | null
+          nl_wildcard_1_winner: number | null
+          nl_wildcard_2_winner: number | null
+          points_earned: number | null
+          updated_at: string | null
+          user_id: string | null
+          world_series_champion: number | null
+          year: number
+        }
+        Insert: {
+          al_championship_winner?: number | null
+          al_division_1_winner?: number | null
+          al_division_2_winner?: number | null
+          al_wildcard_1_winner?: number | null
+          al_wildcard_2_winner?: number | null
+          bracket_name?: string | null
+          completed?: boolean | null
+          created_at?: string | null
+          id?: string
+          last_scored_at?: string | null
+          nl_championship_winner?: number | null
+          nl_division_1_winner?: number | null
+          nl_division_2_winner?: number | null
+          nl_wildcard_1_winner?: number | null
+          nl_wildcard_2_winner?: number | null
+          points_earned?: number | null
+          updated_at?: string | null
+          user_id?: string | null
+          world_series_champion?: number | null
+          year?: number
+        }
+        Update: {
+          al_championship_winner?: number | null
+          al_division_1_winner?: number | null
+          al_division_2_winner?: number | null
+          al_wildcard_1_winner?: number | null
+          al_wildcard_2_winner?: number | null
+          bracket_name?: string | null
+          completed?: boolean | null
+          created_at?: string | null
+          id?: string
+          last_scored_at?: string | null
+          nl_championship_winner?: number | null
+          nl_division_1_winner?: number | null
+          nl_division_2_winner?: number | null
+          nl_wildcard_1_winner?: number | null
+          nl_wildcard_2_winner?: number | null
+          points_earned?: number | null
+          updated_at?: string | null
+          user_id?: string | null
+          world_series_champion?: number | null
+          year?: number
+        }
+        Relationships: []
+      }
+      playoff_results: {
+        Row: {
+          created_at: string | null
+          games_lost: number | null
+          games_won: number | null
+          losing_team_id: number
+          round: string
+          series_end_date: string | null
+          series_id: string
+          updated_at: string | null
+          winning_team_id: number
+        }
+        Insert: {
+          created_at?: string | null
+          games_lost?: number | null
+          games_won?: number | null
+          losing_team_id: number
+          round: string
+          series_end_date?: string | null
+          series_id: string
+          updated_at?: string | null
+          winning_team_id: number
+        }
+        Update: {
+          created_at?: string | null
+          games_lost?: number | null
+          games_won?: number | null
+          losing_team_id?: number
+          round?: string
+          series_end_date?: string | null
+          series_id?: string
+          updated_at?: string | null
+          winning_team_id?: number
+        }
+        Relationships: []
+      }
       recentTeamPerformance: {
         Row: {
           battingAvg: number | null
+          bbPctVsLhp: number | null
+          bbPctVsRhp: number | null
+          bullpenArmsUsedLast2Days: number | null
           bullpenEra: number | null
+          bullpenFatigueRating: string | null
           bullpenInningsPitched: number | null
+          bullpenIpLast3Days: number | null
           bullpenSo9: number | null
           bullpenWhip: number | null
           createdAt: string | null
@@ -339,11 +642,16 @@ export type Database = {
           homeRunsPerGame: number | null
           id: string
           inningsPitched: number | null
+          kPctVsLhp: number | null
+          kPctVsRhp: number | null
           leftOnBase: number | null
           obp: number | null
           ops: number | null
+          opsVsLhp: number | null
+          opsVsRhp: number | null
           pitcherBb9: number | null
           pitcherEra: number | null
+          pitcherFip: number | null
           pitcherHr9: number | null
           pitcherSo9: number | null
           pitcherWhip: number | null
@@ -357,8 +665,13 @@ export type Database = {
         }
         Insert: {
           battingAvg?: number | null
+          bbPctVsLhp?: number | null
+          bbPctVsRhp?: number | null
+          bullpenArmsUsedLast2Days?: number | null
           bullpenEra?: number | null
+          bullpenFatigueRating?: string | null
           bullpenInningsPitched?: number | null
+          bullpenIpLast3Days?: number | null
           bullpenSo9?: number | null
           bullpenWhip?: number | null
           createdAt?: string | null
@@ -368,11 +681,16 @@ export type Database = {
           homeRunsPerGame?: number | null
           id?: string
           inningsPitched?: number | null
+          kPctVsLhp?: number | null
+          kPctVsRhp?: number | null
           leftOnBase?: number | null
           obp?: number | null
           ops?: number | null
+          opsVsLhp?: number | null
+          opsVsRhp?: number | null
           pitcherBb9?: number | null
           pitcherEra?: number | null
+          pitcherFip?: number | null
           pitcherHr9?: number | null
           pitcherSo9?: number | null
           pitcherWhip?: number | null
@@ -386,8 +704,13 @@ export type Database = {
         }
         Update: {
           battingAvg?: number | null
+          bbPctVsLhp?: number | null
+          bbPctVsRhp?: number | null
+          bullpenArmsUsedLast2Days?: number | null
           bullpenEra?: number | null
+          bullpenFatigueRating?: string | null
           bullpenInningsPitched?: number | null
+          bullpenIpLast3Days?: number | null
           bullpenSo9?: number | null
           bullpenWhip?: number | null
           createdAt?: string | null
@@ -397,17 +720,233 @@ export type Database = {
           homeRunsPerGame?: number | null
           id?: string
           inningsPitched?: number | null
+          kPctVsLhp?: number | null
+          kPctVsRhp?: number | null
           leftOnBase?: number | null
           obp?: number | null
           ops?: number | null
+          opsVsLhp?: number | null
+          opsVsRhp?: number | null
           pitcherBb9?: number | null
           pitcherEra?: number | null
+          pitcherFip?: number | null
           pitcherHr9?: number | null
           pitcherSo9?: number | null
           pitcherWhip?: number | null
           rbiPerGame?: number | null
           runsPerGame?: number | null
           slg?: number | null
+          strikeoutsPerGame?: number | null
+          teamId?: number
+          teamName?: string | null
+          walksPerGame?: number | null
+        }
+        Relationships: []
+      }
+      simulationPredictions: {
+        Row: {
+          awayScore: number
+          createdAt: string | null
+          gameId: number
+          homeScore: number
+          id: string
+          runNumber: number
+          winner: string
+        }
+        Insert: {
+          awayScore: number
+          createdAt?: string | null
+          gameId: number
+          homeScore: number
+          id?: string
+          runNumber: number
+          winner: string
+        }
+        Update: {
+          awayScore?: number
+          createdAt?: string | null
+          gameId?: number
+          homeScore?: number
+          id?: string
+          runNumber?: number
+          winner?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "simulationPredictions_gameId_fkey"
+            columns: ["gameId"]
+            isOneToOne: false
+            referencedRelation: "todaysGames"
+            referencedColumns: ["gameId"]
+          },
+        ]
+      }
+      simulationResults: {
+        Row: {
+          avgAwayScore: number
+          avgHomeScore: number
+          blendedWinProb: number | null
+          createdAt: string | null
+          gameId: number
+          grade: number | null
+          id: string
+          marketWinProbHome: number | null
+          scoreStdDev: number
+          winProbHome: number
+        }
+        Insert: {
+          avgAwayScore: number
+          avgHomeScore: number
+          blendedWinProb?: number | null
+          createdAt?: string | null
+          gameId: number
+          grade?: number | null
+          id?: string
+          marketWinProbHome?: number | null
+          scoreStdDev: number
+          winProbHome: number
+        }
+        Update: {
+          avgAwayScore?: number
+          avgHomeScore?: number
+          blendedWinProb?: number | null
+          createdAt?: string | null
+          gameId?: number
+          grade?: number | null
+          id?: string
+          marketWinProbHome?: number | null
+          scoreStdDev?: number
+          winProbHome?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "simulationResults_gameId_fkey"
+            columns: ["gameId"]
+            isOneToOne: true
+            referencedRelation: "todaysGames"
+            referencedColumns: ["gameId"]
+          },
+        ]
+      }
+      teamDayNightSplits: {
+        Row: {
+          battingAvg: number | null
+          createdAt: string | null
+          defEfficiency: number | null
+          errorsPerGame: number | null
+          hitsPerGame: number | null
+          homeRunsPerGame: number | null
+          id: string
+          leftOnBase: number | null
+          obp: number | null
+          ops: number | null
+          rbiPerGame: number | null
+          runsPerGame: number | null
+          slg: number | null
+          split: string
+          strikeoutsPerGame: number | null
+          teamId: number
+          teamName: string | null
+          walksPerGame: number | null
+        }
+        Insert: {
+          battingAvg?: number | null
+          createdAt?: string | null
+          defEfficiency?: number | null
+          errorsPerGame?: number | null
+          hitsPerGame?: number | null
+          homeRunsPerGame?: number | null
+          id?: string
+          leftOnBase?: number | null
+          obp?: number | null
+          ops?: number | null
+          rbiPerGame?: number | null
+          runsPerGame?: number | null
+          slg?: number | null
+          split: string
+          strikeoutsPerGame?: number | null
+          teamId: number
+          teamName?: string | null
+          walksPerGame?: number | null
+        }
+        Update: {
+          battingAvg?: number | null
+          createdAt?: string | null
+          defEfficiency?: number | null
+          errorsPerGame?: number | null
+          hitsPerGame?: number | null
+          homeRunsPerGame?: number | null
+          id?: string
+          leftOnBase?: number | null
+          obp?: number | null
+          ops?: number | null
+          rbiPerGame?: number | null
+          runsPerGame?: number | null
+          slg?: number | null
+          split?: string
+          strikeoutsPerGame?: number | null
+          teamId?: number
+          teamName?: string | null
+          walksPerGame?: number | null
+        }
+        Relationships: []
+      }
+      teamHomeAwaySplits: {
+        Row: {
+          battingAvg: number | null
+          createdAt: string | null
+          defEfficiency: number | null
+          errorsPerGame: number | null
+          hitsPerGame: number | null
+          homeRunsPerGame: number | null
+          id: string
+          leftOnBase: number | null
+          obp: number | null
+          ops: number | null
+          rbiPerGame: number | null
+          runsPerGame: number | null
+          slg: number | null
+          split: string
+          strikeoutsPerGame: number | null
+          teamId: number
+          teamName: string | null
+          walksPerGame: number | null
+        }
+        Insert: {
+          battingAvg?: number | null
+          createdAt?: string | null
+          defEfficiency?: number | null
+          errorsPerGame?: number | null
+          hitsPerGame?: number | null
+          homeRunsPerGame?: number | null
+          id?: string
+          leftOnBase?: number | null
+          obp?: number | null
+          ops?: number | null
+          rbiPerGame?: number | null
+          runsPerGame?: number | null
+          slg?: number | null
+          split: string
+          strikeoutsPerGame?: number | null
+          teamId: number
+          teamName?: string | null
+          walksPerGame?: number | null
+        }
+        Update: {
+          battingAvg?: number | null
+          createdAt?: string | null
+          defEfficiency?: number | null
+          errorsPerGame?: number | null
+          hitsPerGame?: number | null
+          homeRunsPerGame?: number | null
+          id?: string
+          leftOnBase?: number | null
+          obp?: number | null
+          ops?: number | null
+          rbiPerGame?: number | null
+          runsPerGame?: number | null
+          slg?: number | null
+          split?: string
           strikeoutsPerGame?: number | null
           teamId?: number
           teamName?: string | null
@@ -506,79 +1045,148 @@ export type Database = {
       }
       todaysGames: {
         Row: {
+          awayLineup: Json | null
+          awayLineupHandedness: string | null
           awayPitcherId: number | null
           awayPitcherName: string | null
           awayStarterBb9: number | null
+          awayStarterDaysRest: number | null
           awayStarterEra: number | null
           awayStarterHr9: number | null
           awayStarterInningsPitched: number | null
+          awayStarterKPctVsLhb: number | null
+          awayStarterKPctVsRhb: number | null
+          awayStarterOpsVsLhb: number | null
+          awayStarterOpsVsRhb: number | null
           awayStarterSo9: number | null
+          awayStarterThrows: string | null
           awayStarterWhip: number | null
           awayTeamId: number
           awayTeamName: string | null
           createdAt: string | null
           gameDate: string
           gameId: number
+          gameTime: string | null
+          homeLineup: Json | null
+          homeLineupHandedness: string | null
           homePitcherId: number | null
           homePitcherName: string | null
           homeStarterBb9: number | null
+          homeStarterDaysRest: number | null
           homeStarterEra: number | null
           homeStarterHr9: number | null
           homeStarterInningsPitched: number | null
+          homeStarterKPctVsLhb: number | null
+          homeStarterKPctVsRhb: number | null
+          homeStarterOpsVsLhb: number | null
+          homeStarterOpsVsRhb: number | null
           homeStarterSo9: number | null
+          homeStarterThrows: string | null
           homeStarterWhip: number | null
           homeTeamId: number
           homeTeamName: string | null
+          lineupReady: boolean | null
+          parkFactorHr: number | null
+          parkFactorRuns: number | null
+          predictionRan: boolean | null
+          predictionRanAt: string | null
+          venueName: string | null
         }
         Insert: {
+          awayLineup?: Json | null
+          awayLineupHandedness?: string | null
           awayPitcherId?: number | null
           awayPitcherName?: string | null
           awayStarterBb9?: number | null
+          awayStarterDaysRest?: number | null
           awayStarterEra?: number | null
           awayStarterHr9?: number | null
           awayStarterInningsPitched?: number | null
+          awayStarterKPctVsLhb?: number | null
+          awayStarterKPctVsRhb?: number | null
+          awayStarterOpsVsLhb?: number | null
+          awayStarterOpsVsRhb?: number | null
           awayStarterSo9?: number | null
+          awayStarterThrows?: string | null
           awayStarterWhip?: number | null
           awayTeamId: number
           awayTeamName?: string | null
           createdAt?: string | null
           gameDate: string
           gameId: number
+          gameTime?: string | null
+          homeLineup?: Json | null
+          homeLineupHandedness?: string | null
           homePitcherId?: number | null
           homePitcherName?: string | null
           homeStarterBb9?: number | null
+          homeStarterDaysRest?: number | null
           homeStarterEra?: number | null
           homeStarterHr9?: number | null
           homeStarterInningsPitched?: number | null
+          homeStarterKPctVsLhb?: number | null
+          homeStarterKPctVsRhb?: number | null
+          homeStarterOpsVsLhb?: number | null
+          homeStarterOpsVsRhb?: number | null
           homeStarterSo9?: number | null
+          homeStarterThrows?: string | null
           homeStarterWhip?: number | null
           homeTeamId: number
           homeTeamName?: string | null
+          lineupReady?: boolean | null
+          parkFactorHr?: number | null
+          parkFactorRuns?: number | null
+          predictionRan?: boolean | null
+          predictionRanAt?: string | null
+          venueName?: string | null
         }
         Update: {
+          awayLineup?: Json | null
+          awayLineupHandedness?: string | null
           awayPitcherId?: number | null
           awayPitcherName?: string | null
           awayStarterBb9?: number | null
+          awayStarterDaysRest?: number | null
           awayStarterEra?: number | null
           awayStarterHr9?: number | null
           awayStarterInningsPitched?: number | null
+          awayStarterKPctVsLhb?: number | null
+          awayStarterKPctVsRhb?: number | null
+          awayStarterOpsVsLhb?: number | null
+          awayStarterOpsVsRhb?: number | null
           awayStarterSo9?: number | null
+          awayStarterThrows?: string | null
           awayStarterWhip?: number | null
           awayTeamId?: number
           awayTeamName?: string | null
           createdAt?: string | null
           gameDate?: string
           gameId?: number
+          gameTime?: string | null
+          homeLineup?: Json | null
+          homeLineupHandedness?: string | null
           homePitcherId?: number | null
           homePitcherName?: string | null
           homeStarterBb9?: number | null
+          homeStarterDaysRest?: number | null
           homeStarterEra?: number | null
           homeStarterHr9?: number | null
           homeStarterInningsPitched?: number | null
+          homeStarterKPctVsLhb?: number | null
+          homeStarterKPctVsRhb?: number | null
+          homeStarterOpsVsLhb?: number | null
+          homeStarterOpsVsRhb?: number | null
           homeStarterSo9?: number | null
+          homeStarterThrows?: string | null
           homeStarterWhip?: number | null
           homeTeamId?: number
           homeTeamName?: string | null
+          lineupReady?: boolean | null
+          parkFactorHr?: number | null
+          parkFactorRuns?: number | null
+          predictionRan?: boolean | null
+          predictionRanAt?: string | null
+          venueName?: string | null
         }
         Relationships: []
       }
@@ -587,7 +1195,7 @@ export type Database = {
           awayMoneyline: number | null
           closingLineMovement: string | null
           createdAt: string | null
-          gameId: number | null
+          gameId: number
           homeMoneyline: number | null
           id: string
           overUnder: number | null
@@ -598,7 +1206,7 @@ export type Database = {
           awayMoneyline?: number | null
           closingLineMovement?: string | null
           createdAt?: string | null
-          gameId?: number | null
+          gameId: number
           homeMoneyline?: number | null
           id?: string
           overUnder?: number | null
@@ -609,7 +1217,7 @@ export type Database = {
           awayMoneyline?: number | null
           closingLineMovement?: string | null
           createdAt?: string | null
-          gameId?: number | null
+          gameId?: number
           homeMoneyline?: number | null
           id?: string
           overUnder?: number | null
@@ -620,18 +1228,35 @@ export type Database = {
           {
             foreignKeyName: "vegasLines_gameId_fkey"
             columns: ["gameId"]
-            isOneToOne: false
-            referencedRelation: "games"
+            isOneToOne: true
+            referencedRelation: "todaysGames"
             referencedColumns: ["gameId"]
           },
         ]
       }
     }
     Views: {
-      [_ in never]: never
+      gradeCalibration: {
+        Row: {
+          avgScoreError: number | null
+          avgTotalError: number | null
+          gradeBucket: number | null
+          picks: number | null
+          totalRoiAt100: number | null
+          winRate: number | null
+        }
+        Relationships: []
+      }
     }
     Functions: {
-      [_ in never]: never
+      get_user_display_names: {
+        Args: { user_ids: string[] }
+        Returns: {
+          display_name: string
+          email: string
+          user_id: string
+        }[]
+      }
     }
     Enums: {
       [_ in never]: never
@@ -642,21 +1267,25 @@ export type Database = {
   }
 }
 
-type DefaultSchema = Database[Extract<keyof Database, "public">]
+type DatabaseWithoutInternals = Omit<Database, "__InternalSupabase">
+
+type DefaultSchema = DatabaseWithoutInternals[Extract<keyof Database, "public">]
 
 export type Tables<
   DefaultSchemaTableNameOrOptions extends
     | keyof (DefaultSchema["Tables"] & DefaultSchema["Views"])
-    | { schema: keyof Database },
+    | { schema: keyof DatabaseWithoutInternals },
   TableName extends DefaultSchemaTableNameOrOptions extends {
-    schema: keyof Database
+    schema: keyof DatabaseWithoutInternals
   }
-    ? keyof (Database[DefaultSchemaTableNameOrOptions["schema"]]["Tables"] &
-        Database[DefaultSchemaTableNameOrOptions["schema"]]["Views"])
+    ? keyof (DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"] &
+        DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Views"])
     : never = never,
-> = DefaultSchemaTableNameOrOptions extends { schema: keyof Database }
-  ? (Database[DefaultSchemaTableNameOrOptions["schema"]]["Tables"] &
-      Database[DefaultSchemaTableNameOrOptions["schema"]]["Views"])[TableName] extends {
+> = DefaultSchemaTableNameOrOptions extends {
+  schema: keyof DatabaseWithoutInternals
+}
+  ? (DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"] &
+      DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Views"])[TableName] extends {
       Row: infer R
     }
     ? R
@@ -674,14 +1303,16 @@ export type Tables<
 export type TablesInsert<
   DefaultSchemaTableNameOrOptions extends
     | keyof DefaultSchema["Tables"]
-    | { schema: keyof Database },
+    | { schema: keyof DatabaseWithoutInternals },
   TableName extends DefaultSchemaTableNameOrOptions extends {
-    schema: keyof Database
+    schema: keyof DatabaseWithoutInternals
   }
-    ? keyof Database[DefaultSchemaTableNameOrOptions["schema"]]["Tables"]
+    ? keyof DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"]
     : never = never,
-> = DefaultSchemaTableNameOrOptions extends { schema: keyof Database }
-  ? Database[DefaultSchemaTableNameOrOptions["schema"]]["Tables"][TableName] extends {
+> = DefaultSchemaTableNameOrOptions extends {
+  schema: keyof DatabaseWithoutInternals
+}
+  ? DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"][TableName] extends {
       Insert: infer I
     }
     ? I
@@ -697,14 +1328,16 @@ export type TablesInsert<
 export type TablesUpdate<
   DefaultSchemaTableNameOrOptions extends
     | keyof DefaultSchema["Tables"]
-    | { schema: keyof Database },
+    | { schema: keyof DatabaseWithoutInternals },
   TableName extends DefaultSchemaTableNameOrOptions extends {
-    schema: keyof Database
+    schema: keyof DatabaseWithoutInternals
   }
-    ? keyof Database[DefaultSchemaTableNameOrOptions["schema"]]["Tables"]
+    ? keyof DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"]
     : never = never,
-> = DefaultSchemaTableNameOrOptions extends { schema: keyof Database }
-  ? Database[DefaultSchemaTableNameOrOptions["schema"]]["Tables"][TableName] extends {
+> = DefaultSchemaTableNameOrOptions extends {
+  schema: keyof DatabaseWithoutInternals
+}
+  ? DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"][TableName] extends {
       Update: infer U
     }
     ? U
@@ -720,14 +1353,16 @@ export type TablesUpdate<
 export type Enums<
   DefaultSchemaEnumNameOrOptions extends
     | keyof DefaultSchema["Enums"]
-    | { schema: keyof Database },
+    | { schema: keyof DatabaseWithoutInternals },
   EnumName extends DefaultSchemaEnumNameOrOptions extends {
-    schema: keyof Database
+    schema: keyof DatabaseWithoutInternals
   }
-    ? keyof Database[DefaultSchemaEnumNameOrOptions["schema"]]["Enums"]
+    ? keyof DatabaseWithoutInternals[DefaultSchemaEnumNameOrOptions["schema"]]["Enums"]
     : never = never,
-> = DefaultSchemaEnumNameOrOptions extends { schema: keyof Database }
-  ? Database[DefaultSchemaEnumNameOrOptions["schema"]]["Enums"][EnumName]
+> = DefaultSchemaEnumNameOrOptions extends {
+  schema: keyof DatabaseWithoutInternals
+}
+  ? DatabaseWithoutInternals[DefaultSchemaEnumNameOrOptions["schema"]]["Enums"][EnumName]
   : DefaultSchemaEnumNameOrOptions extends keyof DefaultSchema["Enums"]
     ? DefaultSchema["Enums"][DefaultSchemaEnumNameOrOptions]
     : never
@@ -735,19 +1370,24 @@ export type Enums<
 export type CompositeTypes<
   PublicCompositeTypeNameOrOptions extends
     | keyof DefaultSchema["CompositeTypes"]
-    | { schema: keyof Database },
+    | { schema: keyof DatabaseWithoutInternals },
   CompositeTypeName extends PublicCompositeTypeNameOrOptions extends {
-    schema: keyof Database
+    schema: keyof DatabaseWithoutInternals
   }
-    ? keyof Database[PublicCompositeTypeNameOrOptions["schema"]]["CompositeTypes"]
+    ? keyof DatabaseWithoutInternals[PublicCompositeTypeNameOrOptions["schema"]]["CompositeTypes"]
     : never = never,
-> = PublicCompositeTypeNameOrOptions extends { schema: keyof Database }
-  ? Database[PublicCompositeTypeNameOrOptions["schema"]]["CompositeTypes"][CompositeTypeName]
+> = PublicCompositeTypeNameOrOptions extends {
+  schema: keyof DatabaseWithoutInternals
+}
+  ? DatabaseWithoutInternals[PublicCompositeTypeNameOrOptions["schema"]]["CompositeTypes"][CompositeTypeName]
   : PublicCompositeTypeNameOrOptions extends keyof DefaultSchema["CompositeTypes"]
     ? DefaultSchema["CompositeTypes"][PublicCompositeTypeNameOrOptions]
     : never
 
 export const Constants = {
+  graphql_public: {
+    Enums: {},
+  },
   public: {
     Enums: {},
   },

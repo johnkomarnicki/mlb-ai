@@ -88,6 +88,14 @@ async function logout() {
         </NuxtLink>
         <NuxtLink
           v-if="isAdmin"
+          to="/mlb/simulation"
+          class="flex items-center gap-1.5 text-gray-600 hover:text-gray-900 transition-colors"
+        >
+          <UIcon name="i-lucide-dice-5" class="w-4 h-4" />
+          Simulation
+        </NuxtLink>
+        <NuxtLink
+          v-if="isAdmin"
           to="/admin/dashboard"
           class="text-gray-600 hover:text-gray-900 transition-colors"
         >
@@ -179,6 +187,15 @@ async function logout() {
           >
             <UIcon name="i-lucide-bot" class="w-4 h-4" />
             AI Chat
+          </NuxtLink>
+          <NuxtLink
+            v-if="isAdmin"
+            to="/mlb/simulation"
+            class="flex items-center gap-1.5 text-gray-600 hover:text-gray-900 transition-colors py-2"
+            @click="closeMobileMenu"
+          >
+            <UIcon name="i-lucide-dice-5" class="w-4 h-4" />
+            Simulation
           </NuxtLink>
           <NuxtLink
             v-if="isAdmin"

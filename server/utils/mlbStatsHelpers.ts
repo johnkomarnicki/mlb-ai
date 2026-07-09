@@ -1,7 +1,25 @@
+import { DateTime } from "luxon";
+
+// MLB scheduling runs on Eastern time; todaysGames.gameDate is written as the
+// Eastern calendar date of the game (see getMLBDailyMatchUps.ts), not UTC.
+// Anything filtering by "today" against that column must use this, not
+// DateTime.utc().toISODate() — otherwise the query silently returns nothing
+// once UTC rolls to the next day while it's still "today" in the US.
+export function todayEastern(): string {
+  return DateTime.now().setZone("America/New_York").toISODate()!;
+}
+
+// Day/night cutoff: local start hour before 5pm counts as a day game.
+export function isDayGame(gameDateISO: string): boolean {
+  return (
+    DateTime.fromISO(gameDateISO, { zone: "utc" }).setZone("America/New_York").hour < 17
+  );
+}
+
 // FIP constant calibrated to roughly center MLB-average FIP around 4.00.
 // Drifts slightly year-over-year (3.10–3.20); fixed value is close enough
 // for ranking purposes since we only compare pitchers against each other.
-const FIP_CONSTANT = 3.15;
+export const FIP_CONSTANT = 3.15;
 
 // FIP = ((13*HR + 3*BB - 2*K) / IP) + constant.
 // Strips defense and luck out of ERA — far more predictive of future

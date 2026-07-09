@@ -136,38 +136,6 @@ After running, regenerate types:
 npx supabase gen types typescript --project-id <your-id> > database.types.ts
 ```
 
-## 1f. New flow: incremental, lineup-aware predictions
-
-With `lineupReady` and `predictionRan` on `todaysGames`, the model can be run multiple times throughout the day and will only predict games it hasn't already predicted *and* whose lineups are confirmed.
-
-The new daily flow:
-
-```
-1. Run getMLBDailyMatchUps (refreshes lineupReady, leaves predictionRan untouched)
-2. n8n queries todaysGames WHERE gameDate = today
-                          AND lineupReady = true
-                          AND predictionRan = false
-3. Model predicts those games and writes to gamePredictions
-4. Postgres trigger flips predictionRan = true automatically
-5. Wait, repeat from step 1 until all games predicted
-```
-
-In your n8n workflow, the Supabase node that fetches today's games to predict should filter like this:
-
-```sql
-select *
-from "todaysGames"
-where "gameDate" = current_date
-  and "lineupReady" = true
-  and "predictionRan" = false
-```
-
-Or in the Supabase node's filter UI: `gameDate = today`, `lineupReady = true`, `predictionRan = false`.
-
-**Why the trigger and not an explicit n8n step?** The trigger guarantees `predictionRan` flips even if your n8n run partially fails or someone runs the model manually. Single source of truth, can't be forgotten. If you'd rather control it from n8n, drop the trigger from the migration and add a Supabase "Update Row" node after the gamePredictions write that sets `predictionRan = true` for that gameId.
-
-**Reset / re-run a game**: if you ever want to re-predict a game (e.g. lineups changed late), set `predictionRan = false` on that row in Supabase and the next workflow run picks it up.
-
 ## 2. Update the n8n workflow
 
 ### 2a. Pull richer Vegas data into the payload
@@ -212,6 +180,10 @@ Adjust for bullpen fatigue: a "fatigued" rating on either team means the back en
 
 Adjust for weather: wind out + warm temps → more runs. Wind in + cold → fewer. Dome → ignore weather entirely.
 
+## CRITICAL consistency rule
+
+The team you choose as `teamEdge` MUST be the team you projected to score more runs. If your projected scores are tied, pick the team with stronger underlying stats (or default to the home team for home-field advantage). NEVER output a `teamEdge` that loses your own projected box score — internal contradictions invalidate the entire prediction.
+
 ## Output format
 
 First, write the HTML summary:
@@ -235,7 +207,7 @@ Then output a ```json block with exactly this schema, no extra fields:
   "awayTeamScore": <integer projected score>,
   "homeTeamOdds": {{ $json.odds.homeTeamOdds }},
   "awayTeamOdds": {{ $json.odds.awayTeamOdds }},
-  "teamEdge": "<exact team name string of the team you pick>",
+  "teamEdge": "<exact team name string — MUST equal whichever of homeTeamName/awayTeamName has the higher projected score above>",
   "teamEdgeTeamId": <integer team id matching teamEdge>,
   "teamEdgeOdds": <numeric odds matching teamEdgeTeamId>,
   "projectedEdgeWinProb": <0.00–1.00 your projected win probability for teamEdge>,
@@ -299,7 +271,7 @@ Weather:
 
 The merge node that builds the payload feeding into the AI Agent needs to include all the new fields from `todaysGames` and `recentTeamPerformance`. Specifically, **add these to the SELECT** (or pull the full row):
 
-From `todaysGames`: `venueName`, `parkFactorRuns`, `parkFactorHr`, `homeStarterThrows`, `awayStarterThrows`, `homeStarterOpsVsLhb`, `homeStarterOpsVsRhb`, `homeStarterKPctVsLhb`, `homeStarterKPctVsRhb`, `homeStarterDaysRest`, `homeLineup`, `homeLineupHandedness`, plus the matching `away*` versions.
+From `todaysGames`: `venueName`, `parkFactorRuns`, `parkFactorHr`, `homeStarterThrows`, `awayStarterThrows`, `homeStarterOpsVsLhb`, `homeStarterOpsVsRhb`, `homeStarterKPctVsLhb`, `homeStarterKPctVsRhb`, `homeStarterDaysRest`, plus the matching `away*` versions. (`homeLineup`/`homeLineupHandedness` and their `away*` equivalents are no longer populated — see "Lineup feature removed" below — so there's no need to select them; the prompt's null-fallback to team splits already covers this.)
 
 From `recentTeamPerformance`: `pitcherFip`, `opsVsLhp`, `opsVsRhp`, `kPctVsLhp`, `kPctVsRhp`, `bbPctVsLhp`, `bbPctVsRhp`, `bullpenIpLast3Days`, `bullpenArmsUsedLast2Days`, `bullpenFatigueRating`.
 
@@ -309,7 +281,7 @@ From `vegasLines`: `overUnder`, `runLineHome`, `runLineAway` (in addition to the
 
 When the AI Agent writes the prediction back to `gamePredictions`, include the two new fields it now outputs:
 - `teamEdgeOdds` (was in prompt but not stored before — column now exists)
-- The `grade` is still text; the new prompt always writes numeric strings like `"7.45"` so the existing column works.
+- The `grade` is still text; the new prompt always writes numeri3c strings like `"7.45"` so the existing column works.
 
 ## 3. What's NOT in Phase 1 (and why)
 
@@ -338,3 +310,123 @@ Don't make more model changes until you have at least 30 evaluated games on the 
 ## 5. First-day caveat
 
 `bullpenIpLast3Days` / `bullpenArmsUsedLast2Days` will be **null or undercount** for the first 2-3 days after deploying because they read from `pitcherStats` which previously stored only starters. After getMLBStats runs through 2-3 nights of full games, the bullpen window fills in.
+
+## 6. Phase 2 — Monte Carlo simulation engine
+
+A second, independent prediction source: 1000 negative-binomial simulations per game (originally spec'd at 20; raised for a statistically stable winProbHome — see server/utils/monteCarloSimulation.ts), run entirely locally (no LLM call), alongside the existing n8n/LLM path. `gamePredictions` is untouched — this is additive. See `server/utils/monteCarloSimulation.ts` for the formula implementation and `server/api/runMonteCarloSimulation.ts` for the Supabase I/O wrapper.
+
+**Lineup feature removed.** `extractLineup.ts`, the `homeLineup`/`awayLineup`/`homeLineupHandedness`/`awayLineupHandedness`/`lineupReady` writes in `getMLBDailyMatchUps.ts`, and the repo-root `lineup.json` n8n export have all been removed — team-wide platoon splits (already collected) are close enough, and the LLM prompt above already falls back to them gracefully when lineup data is absent (no prompt changes needed). **Action required:** if you have a live n8n Cloud workflow imported from the old `lineup.json` (a 15-minute poller gating on `lineupReady`/`predictionRan`), disable or delete it — those columns will now always stay at their default `false`, so that workflow would otherwise never fire. The main prediction pipeline (`runMLBmodel.ts`) was never gated on them; it calls the webhook directly.
+
+**New env var required:** `ODDS_API_KEY` — a [The Odds API](https://the-odds-api.com/) key, used by `server/api/getVegasLines.ts` to fetch moneylines once per day for the simulation's market-blending step. This is separate from whatever odds source your n8n workflow uses internally for `gamePredictions.vegasOdds`.
+
+Run the SQL below in the Supabase SQL editor (idempotent), then regenerate types:
+
+```sql
+-- ============================================================
+-- Phase 2: Monte Carlo simulation engine + home/road + day/night splits
+-- ============================================================
+
+-- Vegas moneylines, fetched independently for market blending (see 6 above).
+create table if not exists "vegasLines" (
+  id uuid default gen_random_uuid() primary key,
+  "gameId" bigint not null references "todaysGames"("gameId"),
+  "homeMoneyline" numeric,
+  "awayMoneyline" numeric,
+  "overUnder" numeric,
+  "runLineHome" numeric,
+  "runLineAway" numeric,
+  "closingLineMovement" text,
+  "createdAt" timestamptz default now(),
+  unique ("gameId")
+);
+
+-- One row per individual simulation run (1000 rows/game).
+create table if not exists "simulationPredictions" (
+  id uuid default gen_random_uuid() primary key,
+  "gameId" bigint not null references "todaysGames"("gameId"),
+  "runNumber" integer not null,
+  "homeScore" integer not null,
+  "awayScore" integer not null,
+  winner text not null check (winner in ('home','away')),
+  "createdAt" timestamptz default now(),
+  unique ("gameId", "runNumber")
+);
+
+-- Aggregate across the runs, plus market blending and grade.
+create table if not exists "simulationResults" (
+  id uuid default gen_random_uuid() primary key,
+  "gameId" bigint not null references "todaysGames"("gameId"),
+  "winProbHome" numeric not null,
+  "avgHomeScore" numeric not null,
+  "avgAwayScore" numeric not null,
+  "scoreStdDev" numeric not null,
+  "marketWinProbHome" numeric,
+  "blendedWinProb" numeric,
+  grade numeric,
+  "createdAt" timestamptz default now(),
+  unique ("gameId")
+);
+
+-- Home/road rolling splits (one row per team per split), computed in
+-- getMLBRecentPerformance.ts. Kept in a normalized table rather than wide
+-- Home*/Away* columns on recentTeamPerformance to avoid colliding with the
+-- existing homeRunsPerGame (home-run stat, unrelated to home games).
+create table if not exists "teamHomeAwaySplits" (
+  id uuid primary key default gen_random_uuid(),
+  "teamId" integer not null,
+  "teamName" text,
+  split text not null check (split in ('home', 'away')),
+  "battingAvg" numeric,
+  obp numeric,
+  slg numeric,
+  ops numeric,
+  "runsPerGame" numeric,
+  "strikeoutsPerGame" numeric,
+  "walksPerGame" numeric,
+  "rbiPerGame" numeric,
+  "hitsPerGame" numeric,
+  "leftOnBase" numeric,
+  "errorsPerGame" numeric,
+  "defEfficiency" numeric,
+  "homeRunsPerGame" numeric,
+  "createdAt" timestamptz default now(),
+  constraint "teamHomeAwaySplits_teamId_split_key" unique ("teamId", split)
+);
+
+-- Day/night rolling splits (one row per team per split). isDayGame lives on
+-- `games` (a property of the game itself, shared by both teams) and is
+-- captured going forward in getMLBStats.ts; historical rows are backfilled
+-- once via server/api/backfillDayNightSplits.ts (trigger manually, throttled
+-- to one MLB API call per distinct date).
+alter table "games" add column if not exists "isDayGame" boolean;
+
+create table if not exists "teamDayNightSplits" (
+  id uuid primary key default gen_random_uuid(),
+  "teamId" bigint not null,
+  "teamName" text,
+  split text not null check (split in ('day', 'night')),
+  "battingAvg" numeric,
+  obp numeric,
+  slg numeric,
+  ops numeric,
+  "runsPerGame" numeric,
+  "strikeoutsPerGame" numeric,
+  "walksPerGame" numeric,
+  "rbiPerGame" numeric,
+  "hitsPerGame" numeric,
+  "leftOnBase" numeric,
+  "errorsPerGame" numeric,
+  "defEfficiency" numeric,
+  "homeRunsPerGame" numeric,
+  "createdAt" timestamptz default now(),
+  unique ("teamId", split)
+);
+```
+
+After the SQL runs, manually trigger `GET /api/backfillDayNightSplits` once (not part of the daily cron) to populate `isDayGame` on historical `games` rows — it throttles itself to one MLB API call per distinct date, so it may take a while for a full season of history.
+
+After running, regenerate types:
+
+```bash
+npx supabase gen types typescript --project-id mygchqfanwgvkieuywxc > database.types.ts
+```

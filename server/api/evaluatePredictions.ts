@@ -34,7 +34,7 @@ export default defineEventHandler(async (event) => {
       predictedAwayScore,
       predictedTotalScore,
       teamEdgeOdds,
-    } = prediction as any;
+    } = prediction;
 
     const mlbRes = await fetch(
       `https://statsapi.mlb.com/api/v1.1/game/${gameId}/feed/live`
@@ -97,7 +97,7 @@ export default defineEventHandler(async (event) => {
         scoreError,
         totalError,
         roiAt100,
-      } as any)
+      })
       .eq("gameId", gameId);
 
     results.push({

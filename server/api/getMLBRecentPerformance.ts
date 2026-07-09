@@ -63,7 +63,44 @@ export default defineEventHandler(async (event) => {
     .from("recentTeamPerformance")
     .upsert(merged, { onConflict: "teamId" });
 
-  return { success: !error, error };
+  // Home/away splits are a separate normalized table (one row per team per
+  // split) rather than extra wide columns here, so the split identity lives
+  // in the `split` column instead of a name prefix — avoids colliding with
+  // the existing `homeRunsPerGame` (home run stat, unrelated to home games).
+  const homeAwaySplits = [
+    ...groupTeamStatsBy(teamStatsRaw, 14, (row) => row.isHome === true, "home"),
+    ...groupTeamStatsBy(teamStatsRaw, 14, (row) => row.isHome === false, "away"),
+  ];
+
+  const { error: splitsError } = await client
+    .from("teamHomeAwaySplits")
+    .upsert(homeAwaySplits, { onConflict: "teamId,split" });
+
+  // isDayGame lives on `games`, not `teamStats`, so day/night is looked up
+  // per gameId rather than filtered on a column already in teamStatsRaw.
+  const gameIds = [...new Set(teamStatsRaw.map((r: any) => r.gameId))];
+  const { data: gamesForSplits } = await client
+    .from("games")
+    .select("gameId, isDayGame")
+    .in("gameId", gameIds);
+
+  const dayNightByGameId = new Map<number, boolean | null>(
+    (gamesForSplits || []).map((g) => [g.gameId!, g.isDayGame])
+  );
+
+  const dayNightSplits = [
+    ...groupTeamStatsBy(teamStatsRaw, 14, (row) => dayNightByGameId.get(row.gameId) === true, "day"),
+    ...groupTeamStatsBy(teamStatsRaw, 14, (row) => dayNightByGameId.get(row.gameId) === false, "night"),
+  ];
+
+  const { error: dayNightError } = await client
+    .from("teamDayNightSplits")
+    .upsert(dayNightSplits, { onConflict: "teamId,split" });
+
+  return {
+    success: !error && !splitsError && !dayNightError,
+    error: error || splitsError || dayNightError,
+  };
 });
 
 // --- Helpers ---
@@ -140,7 +177,12 @@ function aggregateWeighted(rows: any[], isPitcher = false) {
         .map((r) => parseFloat(r[field]))
         .filter((v) => !isNaN(v));
       const avg = exponentialMean(values);
-      const key = isPitcher ? `pitcher${capitalize(field)}` : field;
+      // recentTeamPerformance's pitcher columns are prefixed ("pitcherEra",
+      // "pitcherFip", ...) except inningsPitched, which is stored unprefixed
+      // — mismatching this silently breaks the whole upsert (PostgREST
+      // rejects the batch when any key doesn't map to a column).
+      const key =
+        isPitcher && field !== "inningsPitched" ? `pitcher${capitalize(field)}` : field;
       result[key] = avg;
     }
   }
@@ -150,4 +192,66 @@ function aggregateWeighted(rows: any[], isPitcher = false) {
 
 function capitalize(str: string) {
   return str.charAt(0).toUpperCase() + str.slice(1);
+}
+
+// Offensive fields carried over into the home/away split table — same set
+// aggregateWeighted() uses for team stats, minus teamName and the
+// pitcher/bullpen fields that aren't part of the batting split.
+const SPLIT_FIELDS = [
+  "battingAvg",
+  "obp",
+  "slg",
+  "ops",
+  "runsPerGame",
+  "strikeoutsPerGame",
+  "walksPerGame",
+  "rbiPerGame",
+  "hitsPerGame",
+  "leftOnBase",
+  "errorsPerGame",
+  "defEfficiency",
+  "homeRunsPerGame",
+];
+
+// Groups teamStats rows matching `filterFn`, keeping only the most recent
+// `limitPerTeam` games of that split per team (not the most recent games
+// overall filtered down afterward). Shared by the home/away and day/night
+// splits — they differ only in which predicate/label they pass in.
+function groupTeamStatsBy(
+  data: any[],
+  limitPerTeam: number,
+  filterFn: (row: any) => boolean,
+  split: "home" | "away" | "day" | "night"
+) {
+  const filtered = data.filter(filterFn);
+
+  const sorted = [...filtered].sort((a, b) => {
+    if (a.teamId !== b.teamId) return a.teamId - b.teamId;
+    return new Date(b.gameDate).getTime() - new Date(a.gameDate).getTime();
+  });
+
+  const grouped: Record<number, any[]> = {};
+  for (const row of sorted) {
+    const id = row.teamId;
+    if (!grouped[id]) grouped[id] = [];
+    if (grouped[id].length < limitPerTeam) grouped[id].push(row);
+  }
+
+  return Object.entries(grouped).map(([teamId, rows]) => {
+    const stats: Record<string, number | null> = {};
+    for (const field of SPLIT_FIELDS) {
+      const values = rows
+        .map((r) => parseFloat(r[field]))
+        .filter((v) => !isNaN(v));
+      stats[field] = exponentialMean(values);
+    }
+
+    return {
+      teamId: Number(teamId),
+      teamName: rows[0].teamName,
+      split,
+      createdAt: DateTime.now().toUTC().toISO(),
+      ...stats,
+    };
+  });
 }
