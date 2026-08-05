@@ -37,6 +37,75 @@ const { data: seasonStats, refresh: refreshAccuracy } = await useAsyncData(
   },
 );
 
+// Monte Carlo simulation accuracy, evaluated by evaluateSimulationResults.ts
+type SimEvalRow = {
+  pickCorrect: boolean | null;
+  winProbHome: number;
+  winningTeam: number | null;
+  totalScoreError: number | null;
+  todaysGames: { gameDate: string; homeTeamId: number } | null;
+};
+
+const { data: simulationStats, refresh: refreshSimulationAccuracy } =
+  await useAsyncData("simulation-accuracy", async () => {
+    const { data, error } = await client
+      .from("simulationResults")
+      .select(
+        "pickCorrect, winProbHome, winningTeam, totalScoreError, todaysGames(gameDate, homeTeamId)",
+      )
+      .not("pickCorrect", "is", null);
+
+    if (error) throw error;
+
+    const rows = (data ?? []) as unknown as SimEvalRow[];
+    const total = rows.length;
+    const correct = rows.filter((g) => g.pickCorrect === true).length;
+
+    let brierSum = 0;
+    let scoreErrorSum = 0;
+    let scoreErrorCount = 0;
+    const byDay = new Map<string, { n: number; correct: number }>();
+
+    for (const row of rows) {
+      const actualHomeWin = row.winningTeam === row.todaysGames?.homeTeamId;
+      brierSum += (row.winProbHome - (actualHomeWin ? 1 : 0)) ** 2;
+
+      if (row.totalScoreError != null) {
+        scoreErrorSum += row.totalScoreError;
+        scoreErrorCount++;
+      }
+
+      const day = row.todaysGames?.gameDate;
+      if (day) {
+        const bucket = byDay.get(day) ?? { n: 0, correct: 0 };
+        bucket.n++;
+        if (row.pickCorrect) bucket.correct++;
+        byDay.set(day, bucket);
+      }
+    }
+
+    const daily = [...byDay.entries()]
+      .sort((a, b) => (a[0] < b[0] ? 1 : -1))
+      .slice(0, 14)
+      .map(([day, bucket]) => ({
+        day,
+        n: bucket.n,
+        pct: Math.round((bucket.correct / bucket.n) * 100),
+      }));
+
+    return {
+      total,
+      correct,
+      pct: total > 0 ? Math.round((correct / total) * 100) : null,
+      brier: total > 0 ? +(brierSum / total).toFixed(3) : null,
+      scoreMAE:
+        scoreErrorCount > 0
+          ? +(scoreErrorSum / scoreErrorCount).toFixed(2)
+          : null,
+      daily,
+    };
+  });
+
 const lastRunLabel = ref<string | null>(null);
 const lastRunWorkflow = ref<string | null>(null);
 const totalRuns = ref(0);
@@ -92,7 +161,9 @@ async function runMlbOutcome() {
   loadingMLBOutcomes.value = true;
   try {
     await $fetch("/api/evaluatePredictions", { method: "GET" });
+    await $fetch("/api/evaluateSimulationResults", { method: "GET" });
     recordRun("MLB Model Outcomes");
+    refreshSimulationAccuracy();
     toast.add({ title: "Success!", color: "primary" });
   } catch {
     toast.add({ title: "Error: Model unsuccessful", color: "error" });
@@ -239,7 +310,7 @@ async function runMlbRecentPerformance() {
       </div>
 
       <!-- Stats Row -->
-      <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+      <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
         <UCard>
           <div class="flex items-center justify-between mb-2">
             <span class="text-sm text-gray-500">Last Run</span>
@@ -279,7 +350,79 @@ async function runMlbRecentPerformance() {
             }}
           </p>
         </UCard>
+
+        <UCard>
+          <div class="mb-2">
+            <span class="text-sm text-gray-500">Monte Carlo Accuracy</span>
+          </div>
+          <p class="text-2xl font-bold text-gray-900">
+            {{ simulationStats?.pct != null ? `${simulationStats.pct}%` : "—" }}
+          </p>
+          <p class="text-sm text-gray-500 mt-1">
+            {{
+              simulationStats
+                ? `${simulationStats.correct} / ${simulationStats.total} games`
+                : "No data"
+            }}
+          </p>
+        </UCard>
       </div>
+
+      <!-- Monte Carlo Detail -->
+      <UCard v-if="simulationStats && simulationStats.total > 0" class="mt-6">
+        <div class="mb-4">
+          <h3 class="font-semibold text-gray-900">
+            Monte Carlo Simulation — Accuracy Detail
+          </h3>
+          <p class="text-sm text-gray-500 mt-0.5">
+            Evaluated via /api/evaluateSimulationResults against final scores
+          </p>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 mb-6">
+          <div>
+            <p class="text-sm text-gray-500">Brier score</p>
+            <p class="text-xl font-bold text-gray-900">
+              {{ simulationStats.brier ?? "—" }}
+            </p>
+            <p class="text-xs text-gray-500 mt-0.5">Lower is better; 0.25 = coin flip</p>
+          </div>
+          <div>
+            <p class="text-sm text-gray-500">Total-runs MAE</p>
+            <p class="text-xl font-bold text-gray-900">
+              {{ simulationStats.scoreMAE ?? "—" }}
+            </p>
+            <p class="text-xs text-gray-500 mt-0.5">Avg. |projected − actual| combined runs</p>
+          </div>
+          <div>
+            <p class="text-sm text-gray-500">Sample size</p>
+            <p class="text-xl font-bold text-gray-900">{{ simulationStats.total }}</p>
+            <p class="text-xs text-gray-500 mt-0.5">Evaluated games</p>
+          </div>
+        </div>
+
+        <div v-if="simulationStats.daily.length">
+          <p class="text-sm text-gray-500 mb-2">Last 14 days, win-pick accuracy</p>
+          <div class="flex flex-col gap-1">
+            <div
+              v-for="d in simulationStats.daily"
+              :key="d.day"
+              class="flex items-center gap-3 text-sm"
+            >
+              <span class="w-24 shrink-0 text-gray-500">{{ d.day }}</span>
+              <div class="flex-1 h-2 bg-gray-100 rounded overflow-hidden">
+                <div
+                  class="h-full bg-primary-500"
+                  :style="{ width: `${d.pct}%` }"
+                />
+              </div>
+              <span class="w-20 shrink-0 text-right text-gray-700"
+                >{{ d.pct }}% ({{ d.n }})</span
+              >
+            </div>
+          </div>
+        </div>
+      </UCard>
     </div>
   </div>
 </template>

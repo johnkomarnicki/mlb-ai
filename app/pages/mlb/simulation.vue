@@ -33,6 +33,37 @@ type SimulationRow = {
 const client = useSupabaseClient();
 const today = new Date();
 
+// Historical accuracy across all evaluated games (evaluateSimulationResults.ts
+// backfills pickCorrect/totalScoreError once a game's final score is known).
+const { data: accuracyStats } = await useAsyncData(
+  "simulation-overall-accuracy",
+  async () => {
+    const { data, error } = await client
+      .from("simulationResults")
+      .select("pickCorrect, totalScoreError")
+      .not("pickCorrect", "is", null);
+
+    if (error) throw error;
+
+    const rows = data ?? [];
+    const total = rows.length;
+    const correct = rows.filter((r) => r.pickCorrect === true).length;
+    const errors = rows
+      .map((r) => r.totalScoreError)
+      .filter((v): v is number => v != null);
+
+    return {
+      total,
+      correct,
+      pct: total > 0 ? Math.round((correct / total) * 100) : null,
+      scoreMAE:
+        errors.length > 0
+          ? +(errors.reduce((s, v) => s + v, 0) / errors.length).toFixed(2)
+          : null,
+    };
+  },
+);
+
 const df = new DateFormatter("en-US", { dateStyle: "medium" });
 const modelValue = shallowRef(new CalendarDate(today.getFullYear(), today.getMonth() + 1, today.getDate()));
 const dateValueComputed = computed(() => `sim-date-${modelValue.value}`);
@@ -284,6 +315,21 @@ const sorting = ref([{ id: "grade", desc: true }]);
       <p class="text-muted text-sm">
         Repo-owned negative-binomial simulation (1000 runs/game), run independently of the LLM prediction above — a second source to compare accuracy against over time.
       </p>
+
+      <div
+        v-if="accuracyStats && accuracyStats.total > 0"
+        class="flex flex-wrap items-center gap-x-8 gap-y-2 rounded-lg border border-gray-200 bg-white/60 px-4 py-3 text-sm"
+      >
+        <div>
+          <span class="text-muted">Historical win-pick accuracy</span>
+          <span class="font-bold text-highlighted ml-1.5">{{ accuracyStats.pct }}%</span>
+          <span class="text-muted ml-1">({{ accuracyStats.correct }}/{{ accuracyStats.total }} games)</span>
+        </div>
+        <div v-if="accuracyStats.scoreMAE != null">
+          <span class="text-muted">Avg. total-runs error</span>
+          <span class="font-bold text-highlighted ml-1.5">{{ accuracyStats.scoreMAE }}</span>
+        </div>
+      </div>
 
       <div class="flex items-center gap-4">
         <UPopover>

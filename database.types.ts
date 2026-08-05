@@ -783,39 +783,66 @@ export type Database = {
       }
       simulationResults: {
         Row: {
+          actualAwayScore: number | null
+          actualHomeScore: number | null
+          actualTotalScore: number | null
           avgAwayScore: number
           avgHomeScore: number
+          awayScoreError: number | null
           blendedWinProb: number | null
           createdAt: string | null
+          evaluatedAt: string | null
           gameId: number
           grade: number | null
+          homeScoreError: number | null
           id: string
           marketWinProbHome: number | null
+          pickCorrect: boolean | null
           scoreStdDev: number
+          totalScoreError: number | null
+          winningTeam: number | null
           winProbHome: number
         }
         Insert: {
+          actualAwayScore?: number | null
+          actualHomeScore?: number | null
+          actualTotalScore?: number | null
           avgAwayScore: number
           avgHomeScore: number
+          awayScoreError?: number | null
           blendedWinProb?: number | null
           createdAt?: string | null
+          evaluatedAt?: string | null
           gameId: number
           grade?: number | null
+          homeScoreError?: number | null
           id?: string
           marketWinProbHome?: number | null
+          pickCorrect?: boolean | null
           scoreStdDev: number
+          totalScoreError?: number | null
+          winningTeam?: number | null
           winProbHome: number
         }
         Update: {
+          actualAwayScore?: number | null
+          actualHomeScore?: number | null
+          actualTotalScore?: number | null
           avgAwayScore?: number
           avgHomeScore?: number
+          awayScoreError?: number | null
           blendedWinProb?: number | null
           createdAt?: string | null
+          evaluatedAt?: string | null
           gameId?: number
           grade?: number | null
+          homeScoreError?: number | null
           id?: string
           marketWinProbHome?: number | null
+          pickCorrect?: boolean | null
           scoreStdDev?: number
+          totalScoreError?: number | null
+          winningTeam?: number | null
           winProbHome?: number
         }
         Relationships: [

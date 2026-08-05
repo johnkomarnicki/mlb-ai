@@ -4,7 +4,8 @@
       "Bash(npx supabase *)",
       "Bash(git stash *)",
       "Bash(echo \"EXIT: $?\")",
-      "Bash(npx tsc *)"
+      "Bash(npx tsc *)",
+      "Bash(awk '/^      todaysGames: {/,/^      }/' database.types.ts)"
     ]
   }
 }
