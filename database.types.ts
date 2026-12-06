@@ -39,6 +39,392 @@ export type Database = {
   }
   public: {
     Tables: {
+      nflGamePredictions: {
+        Row: {
+          actualAwayScore: number | null
+          actualHomeScore: number | null
+          awayMl: number | null
+          awayMlBook: string | null
+          awayQb: string | null
+          awayRating: Json | null
+          awayTeam: string
+          blendedHomeProb: number
+          confidence: number | null
+          createdAt: string
+          driveProbs: Json | null
+          edge: number | null
+          ev: number | null
+          evaluatedAt: string | null
+          factors: Json | null
+          favoriteCorrect: boolean | null
+          gameId: string
+          gameday: string
+          gametime: string | null
+          grade: number | null
+          homeCoverProb: number | null
+          homeMl: number | null
+          homeMlBook: string | null
+          homeQb: string | null
+          homeRating: Json | null
+          homeTeam: string
+          kelly: number | null
+          marginBuckets: Json | null
+          marginStd: number | null
+          marketHomeProb: number | null
+          marketSpread: number | null
+          marketTotal: number | null
+          modelVersion: string | null
+          overProb: number | null
+          pickBlendedProb: number
+          pickBook: string | null
+          pickCorrect: boolean | null
+          pickFairOdds: number | null
+          pickIsHome: boolean
+          pickMarketProb: number | null
+          pickModelProb: number
+          pickOdds: number | null
+          pickTeam: string
+          profitUnits: number | null
+          projAwayScore: number
+          projHomeScore: number
+          projSpread: number
+          projTotal: number
+          season: number
+          stadium: string | null
+          teamTds: Json | null
+          tieProb: number | null
+          topScores: Json | null
+          updatedAt: string
+          weather: Json | null
+          week: number
+          winProbHome: number
+        }
+        Insert: {
+          actualAwayScore?: number | null
+          actualHomeScore?: number | null
+          awayMl?: number | null
+          awayMlBook?: string | null
+          awayQb?: string | null
+          awayRating?: Json | null
+          awayTeam: string
+          blendedHomeProb: number
+          confidence?: number | null
+          createdAt?: string
+          driveProbs?: Json | null
+          edge?: number | null
+          ev?: number | null
+          evaluatedAt?: string | null
+          factors?: Json | null
+          favoriteCorrect?: boolean | null
+          gameId: string
+          gameday: string
+          gametime?: string | null
+          grade?: number | null
+          homeCoverProb?: number | null
+          homeMl?: number | null
+          homeMlBook?: string | null
+          homeQb?: string | null
+          homeRating?: Json | null
+          homeTeam: string
+          kelly?: number | null
+          marginBuckets?: Json | null
+          marginStd?: number | null
+          marketHomeProb?: number | null
+          marketSpread?: number | null
+          marketTotal?: number | null
+          modelVersion?: string | null
+          overProb?: number | null
+          pickBlendedProb: number
+          pickBook?: string | null
+          pickCorrect?: boolean | null
+          pickFairOdds?: number | null
+          pickIsHome: boolean
+          pickMarketProb?: number | null
+          pickModelProb: number
+          pickOdds?: number | null
+          pickTeam: string
+          profitUnits?: number | null
+          projAwayScore: number
+          projHomeScore: number
+          projSpread: number
+          projTotal: number
+          season: number
+          stadium?: string | null
+          teamTds?: Json | null
+          tieProb?: number | null
+          topScores?: Json | null
+          updatedAt?: string
+          weather?: Json | null
+          week: number
+          winProbHome: number
+        }
+        Update: {
+          actualAwayScore?: number | null
+          actualHomeScore?: number | null
+          awayMl?: number | null
+          awayMlBook?: string | null
+          awayQb?: string | null
+          awayRating?: Json | null
+          awayTeam?: string
+          blendedHomeProb?: number
+          confidence?: number | null
+          createdAt?: string
+          driveProbs?: Json | null
+          edge?: number | null
+          ev?: number | null
+          evaluatedAt?: string | null
+          factors?: Json | null
+          favoriteCorrect?: boolean | null
+          gameId?: string
+          gameday?: string
+          gametime?: string | null
+          grade?: number | null
+          homeCoverProb?: number | null
+          homeMl?: number | null
+          homeMlBook?: string | null
+          homeQb?: string | null
+          homeRating?: Json | null
+          homeTeam?: string
+          kelly?: number | null
+          marginBuckets?: Json | null
+          marginStd?: number | null
+          marketHomeProb?: number | null
+          marketSpread?: number | null
+          marketTotal?: number | null
+          modelVersion?: string | null
+          overProb?: number | null
+          pickBlendedProb?: number
+          pickBook?: string | null
+          pickCorrect?: boolean | null
+          pickFairOdds?: number | null
+          pickIsHome?: boolean
+          pickMarketProb?: number | null
+          pickModelProb?: number
+          pickOdds?: number | null
+          pickTeam?: string
+          profitUnits?: number | null
+          projAwayScore?: number
+          projHomeScore?: number
+          projSpread?: number
+          projTotal?: number
+          season?: number
+          stadium?: string | null
+          teamTds?: Json | null
+          tieProb?: number | null
+          topScores?: Json | null
+          updatedAt?: string
+          weather?: Json | null
+          week?: number
+          winProbHome?: number
+        }
+        Relationships: []
+      }
+      nflTdPredictions: {
+        Row: {
+          actualTds: number | null
+          anytimeProb: number
+          availability: number | null
+          blendedProb: number
+          confidence: number | null
+          createdAt: string
+          edge: number | null
+          ev: number | null
+          evaluatedAt: string | null
+          expRecTds: number | null
+          expRushTds: number | null
+          expectedTds: number | null
+          factors: Json | null
+          fairOdds: number | null
+          gameId: string
+          grade: number | null
+          headshot: string | null
+          injuryStatus: string | null
+          kelly: number | null
+          marketBook: string | null
+          marketFairProb: number | null
+          marketOdds: number | null
+          modelVersion: string | null
+          opponent: string
+          playProb: number | null
+          playerId: string
+          playerName: string
+          position: string
+          profitUnits: number | null
+          recShare: number | null
+          rushShare: number | null
+          scored: boolean | null
+          season: number
+          team: string
+          twoPlusProb: number | null
+          updatedAt: string
+          usage: Json | null
+          week: number
+        }
+        Insert: {
+          actualTds?: number | null
+          anytimeProb: number
+          availability?: number | null
+          blendedProb: number
+          confidence?: number | null
+          createdAt?: string
+          edge?: number | null
+          ev?: number | null
+          evaluatedAt?: string | null
+          expRecTds?: number | null
+          expRushTds?: number | null
+          expectedTds?: number | null
+          factors?: Json | null
+          fairOdds?: number | null
+          gameId: string
+          grade?: number | null
+          headshot?: string | null
+          injuryStatus?: string | null
+          kelly?: number | null
+          marketBook?: string | null
+          marketFairProb?: number | null
+          marketOdds?: number | null
+          modelVersion?: string | null
+          opponent: string
+          playProb?: number | null
+          playerId: string
+          playerName: string
+          position: string
+          profitUnits?: number | null
+          recShare?: number | null
+          rushShare?: number | null
+          scored?: boolean | null
+          season: number
+          team: string
+          twoPlusProb?: number | null
+          updatedAt?: string
+          usage?: Json | null
+          week: number
+        }
+        Update: {
+          actualTds?: number | null
+          anytimeProb?: number
+          availability?: number | null
+          blendedProb?: number
+          confidence?: number | null
+          createdAt?: string
+          edge?: number | null
+          ev?: number | null
+          evaluatedAt?: string | null
+          expRecTds?: number | null
+          expRushTds?: number | null
+          expectedTds?: number | null
+          factors?: Json | null
+          fairOdds?: number | null
+          gameId?: string
+          grade?: number | null
+          headshot?: string | null
+          injuryStatus?: string | null
+          kelly?: number | null
+          marketBook?: string | null
+          marketFairProb?: number | null
+          marketOdds?: number | null
+          modelVersion?: string | null
+          opponent?: string
+          playProb?: number | null
+          playerId?: string
+          playerName?: string
+          position?: string
+          profitUnits?: number | null
+          recShare?: number | null
+          rushShare?: number | null
+          scored?: boolean | null
+          season?: number
+          team?: string
+          twoPlusProb?: number | null
+          updatedAt?: string
+          usage?: Json | null
+          week?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "nflTdPredictions_gameId_fkey"
+            columns: ["gameId"]
+            isOneToOne: false
+            referencedRelation: "nflGamePredictions"
+            referencedColumns: ["gameId"]
+          },
+        ]
+      }
+      nflTeamRatings: {
+        Row: {
+          createdAt: string
+          defEpa: number | null
+          defStrength: number
+          games: number | null
+          netPtsPerGame: number
+          offEpa: number | null
+          offStrength: number
+          rating: Json | null
+          season: number
+          team: string
+          week: number
+        }
+        Insert: {
+          createdAt?: string
+          defEpa?: number | null
+          defStrength: number
+          games?: number | null
+          netPtsPerGame: number
+          offEpa?: number | null
+          offStrength: number
+          rating?: Json | null
+          season: number
+          team: string
+          week: number
+        }
+        Update: {
+          createdAt?: string
+          defEpa?: number | null
+          defStrength?: number
+          games?: number | null
+          netPtsPerGame?: number
+          offEpa?: number | null
+          offStrength?: number
+          rating?: Json | null
+          season?: number
+          team?: string
+          week?: number
+        }
+        Relationships: []
+      }
+      nflModelRuns: {
+        Row: {
+          error: string | null
+          finishedAt: string | null
+          id: string
+          season: number | null
+          startedAt: string
+          status: string
+          summary: Json | null
+          week: number | null
+        }
+        Insert: {
+          error?: string | null
+          finishedAt?: string | null
+          id?: string
+          season?: number | null
+          startedAt?: string
+          status: string
+          summary?: Json | null
+          week?: number | null
+        }
+        Update: {
+          error?: string | null
+          finishedAt?: string | null
+          id?: string
+          season?: number | null
+          startedAt?: string
+          status?: string
+          summary?: Json | null
+          week?: number | null
+        }
+        Relationships: []
+      }
       cbbGamePredictions: {
         Row: {
           awayTeamName: string

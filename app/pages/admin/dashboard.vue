@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import type { Database } from "~~/database.types";
 // Redirect if not admin
 const user = useSupabaseUser();
 
@@ -185,6 +186,67 @@ async function runMlbRecentPerformance() {
     loadingMLBRecentPerformance.value = false;
   }
 }
+
+// --- NFL model (runs as a background job; progress is logged to nflModelRuns) ---
+const nflClient = useSupabaseClient<Database>();
+const loadingNflModel = ref(false);
+const nflRunStatus = ref<string | null>(null);
+
+const { data: lastNflRun, refresh: refreshNflRun } = await useAsyncData("nfl-last-run", async () => {
+  const { data } = await nflClient
+    .from("nflModelRuns")
+    .select("*")
+    .order("startedAt", { ascending: false })
+    .limit(1)
+    .maybeSingle();
+  return data;
+});
+
+async function runNflModel() {
+  loadingNflModel.value = true;
+  nflRunStatus.value = "Starting…";
+  try {
+    const { runId } = await $fetch<{ runId: string }>("/api/nfl/runModel", { method: "POST" });
+    const started = Date.now();
+    while (Date.now() - started < 6 * 60 * 1000) {
+      await new Promise((r) => setTimeout(r, 4000));
+      const { data } = await nflClient.from("nflModelRuns").select("*").eq("id", runId).single();
+      if (data?.status === "success") {
+        const s = data.summary as any;
+        nflRunStatus.value = `Week ${s?.week}: ${s?.games} games, ${s?.players} players (${s?.gamesWithOdds} games with odds) in ${s?.seconds}s`;
+        recordRun("NFL Model");
+        toast.add({ title: "NFL model finished", color: "primary" });
+        return;
+      }
+      if (data?.status === "error") throw new Error(data.error ?? "NFL model failed");
+      nflRunStatus.value = `Running… ${Math.round((Date.now() - started) / 1000)}s`;
+    }
+    throw new Error("Still running after 6 minutes — check nflModelRuns");
+  } catch (err: any) {
+    nflRunStatus.value = err?.data?.statusMessage ?? err?.message ?? "Failed";
+    toast.add({ title: `NFL model: ${nflRunStatus.value}`, color: "error" });
+  } finally {
+    loadingNflModel.value = false;
+    refreshNflRun();
+  }
+}
+
+const loadingNflEval = ref(false);
+async function gradeNflResults() {
+  loadingNflEval.value = true;
+  try {
+    const res = await $fetch<{ evaluatedGames: number; evaluatedPlayers: number; waitingOnStats?: string[] }>("/api/nfl/evaluate");
+    recordRun("NFL Outcomes");
+    toast.add({
+      title: `Graded ${res.evaluatedGames} games, ${res.evaluatedPlayers} player props${res.waitingOnStats?.length ? ` (${res.waitingOnStats.length} waiting on player stats)` : ""}`,
+      color: "primary",
+    });
+  } catch {
+    toast.add({ title: "Error grading NFL results", color: "error" });
+  } finally {
+    loadingNflEval.value = false;
+  }
+}
 </script>
 
 <template>
@@ -194,7 +256,7 @@ async function runMlbRecentPerformance() {
       <div class="mb-8">
         <h1 class="text-3xl font-bold text-gray-900">Model Management</h1>
         <p class="text-gray-500 mt-1">
-          Run and manage your MLB prediction models
+          Run and manage your MLB and NFL prediction models
         </p>
       </div>
 
@@ -308,6 +370,32 @@ async function runMlbRecentPerformance() {
           />
         </UCard>
       </div>
+
+      <!-- NFL Model -->
+      <UCard class="mb-6">
+        <div class="flex flex-col md:flex-row md:items-center gap-4">
+          <div class="flex items-start gap-3 flex-1">
+            <div class="p-2 bg-primary-50 rounded-lg shrink-0">
+              <UIcon name="i-lucide-trophy" class="w-5 h-5 text-primary" />
+            </div>
+            <div>
+              <h3 class="font-semibold text-gray-900">NFL Model (Moneyline + Anytime TD)</h3>
+              <p class="text-sm text-gray-500 mt-0.5">
+                Pulls nflverse play-by-play, injuries, snaps, live odds and kickoff weather, then simulates the next week's unplayed games.
+                Best run Wednesday and again Sunday morning after final injury reports.
+              </p>
+              <p class="text-xs text-gray-500 mt-1" v-if="nflRunStatus || lastNflRun">
+                {{ nflRunStatus ?? `Last run: ${lastNflRun?.status} · ${new Date(lastNflRun!.startedAt).toLocaleString()}${lastNflRun?.error ? ` · ${lastNflRun.error}` : ""}` }}
+              </p>
+            </div>
+          </div>
+          <div class="flex gap-2 shrink-0">
+            <UButton size="lg" icon="i-heroicons-play" :loading="loadingNflModel" label="Run NFL Model" @click="runNflModel" />
+            <UButton size="lg" color="warning" variant="subtle" icon="i-heroicons-chart-bar" :loading="loadingNflEval" label="Grade NFL Results" @click="gradeNflResults" />
+            <UButton size="lg" color="neutral" variant="ghost" to="/nfl/moneyline" label="View" />
+          </div>
+        </div>
+      </UCard>
 
       <!-- Stats Row -->
       <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">

@@ -73,6 +73,12 @@ async function logout() {
           MLB
         </NuxtLink>
         <NuxtLink
+          to="/nfl/moneyline"
+          class="text-gray-600 hover:text-gray-900 transition-colors"
+        >
+          NFL
+        </NuxtLink>
+        <NuxtLink
           to="/dashboard/cbb"
           class="text-gray-600 hover:text-gray-900 transition-colors"
         >
@@ -171,6 +177,13 @@ async function logout() {
             @click="closeMobileMenu"
           >
             MLB
+          </NuxtLink>
+          <NuxtLink
+            to="/nfl/moneyline"
+            class="block text-gray-600 hover:text-gray-900 transition-colors py-2"
+            @click="closeMobileMenu"
+          >
+            NFL
           </NuxtLink>
           <NuxtLink
             to="/dashboard/cbb"

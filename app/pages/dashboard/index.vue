@@ -16,6 +16,11 @@ const navigationItems = [
     to: "/dashboard/mlb",
   },
   {
+    label: "NFL",
+    icon: "ion-american-football-outline",
+    to: "/dashboard/nfl",
+  },
+  {
     label: "CBB",
     icon: "ion-basketball-outline",
     to: "/dashboard/cbb",

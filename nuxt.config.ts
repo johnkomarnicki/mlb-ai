@@ -50,6 +50,7 @@ export default defineNuxtConfig({
     openweatherApiKey: process.env.OPENWEATHER_API_KEY,
     openaiApiKey: process.env.OPENAI_API_KEY,
     oddsApiKey: process.env.ODDS_API_KEY,
+    nflCronSecret: process.env.NFL_CRON_SECRET,
     public: {
       apiBase: process.env.NUXT_PUBLIC_SITE_URL || "http://localhost:3000",
       supabaseUrl: process.env.SUPABASE_URL,

@@ -93,7 +93,8 @@ Required environment variables:
 - `SUPABASE_URL` - Supabase project URL
 - `SUPABASE_KEY` - Supabase anon key
 - `OPENWEATHER_API_KEY` - Weather data API key
-- `ODDS_API_KEY` - [The Odds API](https://the-odds-api.com/) key, used to fetch moneylines for the Monte Carlo simulation's market blending (`server/api/getVegasLines.ts`)
+- `ODDS_API_KEY` - [The Odds API](https://the-odds-api.com/) key, used to fetch moneylines for the Monte Carlo simulation's market blending (`server/api/getVegasLines.ts`) and NFL moneylines + anytime-TD props
+- `NFL_CRON_SECRET` - optional; lets a scheduler call `/api/nfl/runModel?key=...` without an admin session
 - `NUXT_PUBLIC_SITE_URL` - Public site URL for production
 
 ## Key Features & Pages
@@ -133,6 +134,16 @@ Required environment variables:
 - `/api/runMonteCarloSimulation` - Runs the 20-iteration local simulation, writes simulationPredictions/simulationResults
 - `/api/backfillDayNightSplits` - One-time manual backfill of `games.isDayGame` for historical rows
 - `/api/evaluatePredictions` - Updates predictions with actual outcomes
+
+## NFL Model
+
+Full write-up in `docs/nfl-model.md`. Repo-owned (no LLM) moneyline + anytime-TD model:
+
+- Engine: `server/utils/nfl/` (pure TS, no Nuxt globals so `scripts/nfl-backtest.ts` can run it offline). Data comes from public nflverse releases, live odds from The Odds API, kickoff weather from OpenWeather.
+- `/api/nfl/runModel` runs in the background (logs to `nflModelRuns`), skips games already started; `/api/nfl/evaluate` grades finished games/props.
+- Tables: `nflGamePredictions`, `nflTdPredictions`, `nflTeamRatings`, `nflModelRuns` (migration `20261206000000_create_nfl_model_tables.sql`).
+- Pages: `/nfl/moneyline`, `/nfl/touchdowns`, `/nfl/ratings` (shared `NflTabs`, `useNflWeek`), plus `/dashboard/nfl`.
+- Tunables are exported `*_PARAMS` objects; re-run the backtest after changing them.
 
 ## Data Processing Details
 
