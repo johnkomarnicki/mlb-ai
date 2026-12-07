@@ -1,5 +1,6 @@
 import { serverSupabaseServiceRole } from "#supabase/server";
 import { assertModelAdmin } from "../../utils/admin";
+import { runInBackground } from "../../utils/background";
 import { DateTime } from "luxon";
 import type { Database } from "../../../database.types";
 import { loadCbbSchedule, loadCbbBoxGames, cbbSeasonFor } from "../../utils/cbb/data";
@@ -98,6 +99,6 @@ export default defineEventHandler(async (event) => {
       throw createError({ statusCode: 500, statusMessage: String(e?.message ?? e) });
     }
   }
-  job.catch((e) => console.error("CBB model run failed", e));
+  runInBackground(event, job.catch((e) => console.error("CBB model run failed", e)));
   return { ok: true, runId: run.id, status: "running" };
 });

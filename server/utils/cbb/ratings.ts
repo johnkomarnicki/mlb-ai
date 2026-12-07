@@ -20,7 +20,7 @@ export function newTeamPrior(): CbbPrior {
 }
 
 /** In-place Cholesky solve of a symmetric positive-definite system (row-major). */
-function solveSpd(A: Float64Array, b: Float64Array, m: number): Float64Array {
+export function solveSpd(A: Float64Array, b: Float64Array, m: number): Float64Array {
   for (let j = 0; j < m; j++) {
     const rj = j * m;
     let s = A[rj + j]!;

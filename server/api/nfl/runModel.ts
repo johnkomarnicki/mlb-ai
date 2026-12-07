@@ -1,5 +1,6 @@
 import { serverSupabaseServiceRole } from "#supabase/server";
 import { assertModelAdmin } from "../../utils/admin";
+import { runInBackground } from "../../utils/background";
 import { DateTime } from "luxon";
 import type { Database } from "../../../database.types";
 import {
@@ -162,7 +163,7 @@ export default defineEventHandler(async (event) => {
     }
   }
 
-  job.catch(() => {}); // logged to nflModelRuns
+  runInBackground(event, job.catch(() => {})); // logged to nflModelRuns
   setResponseStatus(event, 202);
   return { runId: run.id, status: "running", season };
 });

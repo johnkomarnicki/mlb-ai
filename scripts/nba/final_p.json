@@ -1,0 +1,12 @@
+{
+ "HCA": 2.25,
+ "HALF_LIFE": 200,
+ "TEMPO_HALF_LIFE": 30.0,
+ "PRIOR_W": 12,
+ "PRIOR_REG": 0.8,
+ "TEMPO_PRIOR_W": 6.0,
+ "TEMPO_REG": 0.7,
+ "B2B": 1.5,
+ "LINEUP_K": 0.35,
+ "TOTAL_K": 1.0
+}

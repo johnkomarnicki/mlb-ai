@@ -171,3 +171,13 @@ Simulated scores and winners for every D1 game; no props, no bet picks. Full wri
 - **Endpoints:** `/api/cbb/runModel` (background, logs `cbbModelRuns`; `date`, `wait`, `includeStarted`, `key`), `/api/cbb/evaluate`.
 - **Tables:** `cbbSimGames`, `cbbTeamRatings`, `cbbModelRuns`. The older `cbbGamePredictions` table (screenshot uploads, `/dashboard/cbb`) is a separate feature.
 - **Research/backtest scripts:** `scripts/cbb/` (Python). Rebuild the prior file before each new season.
+
+## NBA Model (games + player props)
+
+Full write-up: `docs/nba-model.md`.
+
+- **Data:** sportsdataverse (hoopR) ESPN team/player box scores + schedule (daily ~7 AM ET); ESPN injury report; The Odds API `basketball_nba` game lines and `player_points/rebounds/assists` props.
+- **Team model:** `server/utils/nba/team.ts` — tempo-free ratings with back-to-backs and lineup value (who's playing), 10,000-run simulation (`simulation.ts`).
+- **Props:** `server/utils/nba/players.ts` — rotation/minutes × per-minute rates, pace + opponent adjustments, negative-binomial over/under chances vs the books; value rules in `params.ts`.
+- **Endpoints:** `/api/nba/runModel` (`date`, `wait`, `includeStarted`, `props=0`, `key`), `/api/nba/evaluate`. Tables: `nbaGamePredictions`, `nbaPlayerProps`, `nbaTeamRatings`, `nbaModelRuns`.
+- **Priors:** `team-priors-<season>.json` / `player-priors-<season>.json`, rebuilt each season with `scripts/nba/priors.py`.

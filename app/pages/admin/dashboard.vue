@@ -297,6 +297,56 @@ async function gradeCbbResults() {
     loadingCbbEval.value = false;
   }
 }
+// --- NBA model (background job; progress in nbaModelRuns) ---
+const loadingNbaModel = ref(false);
+const nbaRunStatus = ref<string | null>(null);
+const { data: lastNbaRun, refresh: refreshNbaRun } = await useAsyncData("nba-last-run", async () => {
+  const { data } = await nflClient.from("nbaModelRuns").select("*").order("startedAt", { ascending: false }).limit(1).maybeSingle();
+  return data;
+});
+
+async function runNbaModel() {
+  loadingNbaModel.value = true;
+  nbaRunStatus.value = "Starting…";
+  try {
+    const { runId } = await $fetch<{ runId: number }>("/api/nba/runModel", { method: "POST" });
+    const started = Date.now();
+    while (Date.now() - started < 4 * 60 * 1000) {
+      await new Promise((r) => setTimeout(r, 3000));
+      const { data } = await nflClient.from("nbaModelRuns").select("*").eq("id", runId).single();
+      if (data?.status === "success") {
+        const s = data.summary as any;
+        nbaRunStatus.value = `${s?.date}: ${s?.games} games, ${s?.propsWithLines} props with lines, ${s?.values} values in ${s?.seconds}s`;
+        recordRun("NBA Model");
+        toast.add({ title: "NBA model finished", color: "primary" });
+        return;
+      }
+      if (data?.status === "error") throw new Error(data.error ?? "NBA model failed");
+      nbaRunStatus.value = `Running… ${Math.round((Date.now() - started) / 1000)}s`;
+    }
+    throw new Error("Still running after 4 minutes — check nbaModelRuns");
+  } catch (err: any) {
+    nbaRunStatus.value = err?.data?.statusMessage ?? err?.message ?? "Failed";
+    toast.add({ title: `NBA model: ${nbaRunStatus.value}`, color: "error" });
+  } finally {
+    loadingNbaModel.value = false;
+    refreshNbaRun();
+  }
+}
+
+const loadingNbaEval = ref(false);
+async function gradeNbaResults() {
+  loadingNbaEval.value = true;
+  try {
+    const res = await $fetch<{ gradedGames: number; gradedProps: number }>("/api/nba/evaluate");
+    recordRun("NBA Outcomes");
+    toast.add({ title: `Graded ${res.gradedGames} NBA games, ${res.gradedProps} props`, color: "primary" });
+  } catch {
+    toast.add({ title: "Error grading NBA results", color: "error" });
+  } finally {
+    loadingNbaEval.value = false;
+  }
+}
 </script>
 
 <template>
@@ -467,6 +517,30 @@ async function gradeCbbResults() {
           <div class="flex gap-2 shrink-0">
             <UButton size="lg" icon="i-heroicons-play" :loading="loadingCbbModel" label="Run CBB Model" @click="runCbbModel" />
             <UButton size="lg" color="warning" variant="subtle" icon="i-heroicons-chart-bar" :loading="loadingCbbEval" label="Grade CBB Results" @click="gradeCbbResults" />
+          </div>
+        </div>
+      </UCard>
+
+      <!-- NBA Model -->
+      <UCard class="mb-6">
+        <div class="flex flex-col md:flex-row md:items-center gap-4">
+          <div class="flex items-start gap-3 flex-1">
+            <div class="p-2 bg-primary-50 rounded-lg shrink-0">
+              <UIcon name="i-lucide-circle-dot" class="w-5 h-5 text-primary" />
+            </div>
+            <div>
+              <h3 class="font-semibold text-gray-900">NBA Model (games + player props)</h3>
+              <p class="text-sm text-gray-500 mt-0.5">
+                Team ratings with rest and tonight's lineups, 10,000-run game simulations, and points/rebounds/assists projections priced against sportsbook props. Best ~11 AM and again ~5:30 PM ET.
+              </p>
+              <p class="text-xs text-gray-500 mt-1" v-if="nbaRunStatus || lastNbaRun">
+                {{ nbaRunStatus ?? `Last run: ${lastNbaRun?.status} · ${new Date(lastNbaRun!.startedAt).toLocaleString()}${lastNbaRun?.error ? ` · ${lastNbaRun.error}` : ""}` }}
+              </p>
+            </div>
+          </div>
+          <div class="flex gap-2 shrink-0">
+            <UButton size="lg" icon="i-heroicons-play" :loading="loadingNbaModel" label="Run NBA Model" @click="runNbaModel" />
+            <UButton size="lg" color="warning" variant="subtle" icon="i-heroicons-chart-bar" :loading="loadingNbaEval" label="Grade NBA Results" @click="gradeNbaResults" />
           </div>
         </div>
       </UCard>

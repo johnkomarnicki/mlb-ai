@@ -1,0 +1,15 @@
+{
+ "MIN_HL": 6,
+ "MIN_K": 3.0,
+ "RATE_HL": 30,
+ "RATE_K": 60,
+ "PRIOR_W": 0.15,
+ "OPP_ALPHA": 1.0,
+ "OPP_K": 1500.0,
+ "PACE_ALPHA": 1.0,
+ "USAGE_BETA": {
+  "points": 0,
+  "rebounds": 0,
+  "assists": 0.2
+ }
+}

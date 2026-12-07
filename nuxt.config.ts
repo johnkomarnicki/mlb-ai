@@ -26,6 +26,17 @@ export default defineNuxtConfig({
   },
 
   compatibilityDate: "2025-05-15",
+
+  // Vercel: model runs (NFL/CBB/MLB) download data and simulate thousands of
+  // games, so give the server function the 5-minute limit Fluid compute
+  // allows on every plan (the old default could be as low as 10s).
+  nitro: {
+    vercel: {
+      functions: {
+        maxDuration: 300,
+      },
+    },
+  },
   devtools: { enabled: true },
   modules: [
     "@nuxt/image",
