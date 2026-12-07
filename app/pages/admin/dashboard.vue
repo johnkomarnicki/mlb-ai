@@ -247,6 +247,56 @@ async function gradeNflResults() {
     loadingNflEval.value = false;
   }
 }
+// --- CBB model (background job; progress in cbbModelRuns) ---
+const loadingCbbModel = ref(false);
+const cbbRunStatus = ref<string | null>(null);
+const { data: lastCbbRun, refresh: refreshCbbRun } = await useAsyncData("cbb-last-run", async () => {
+  const { data } = await nflClient.from("cbbModelRuns").select("*").order("startedAt", { ascending: false }).limit(1).maybeSingle();
+  return data;
+});
+
+async function runCbbModel() {
+  loadingCbbModel.value = true;
+  cbbRunStatus.value = "Starting…";
+  try {
+    const { runId } = await $fetch<{ runId: number }>("/api/cbb/runModel", { method: "POST" });
+    const started = Date.now();
+    while (Date.now() - started < 4 * 60 * 1000) {
+      await new Promise((r) => setTimeout(r, 3000));
+      const { data } = await nflClient.from("cbbModelRuns").select("*").eq("id", runId).single();
+      if (data?.status === "success") {
+        const s = data.summary as any;
+        cbbRunStatus.value = `${s?.date}: ${s?.games} games (${s?.withOdds} with odds) in ${s?.seconds}s`;
+        recordRun("CBB Model");
+        toast.add({ title: "CBB model finished", color: "primary" });
+        return;
+      }
+      if (data?.status === "error") throw new Error(data.error ?? "CBB model failed");
+      cbbRunStatus.value = `Running… ${Math.round((Date.now() - started) / 1000)}s`;
+    }
+    throw new Error("Still running after 4 minutes — check cbbModelRuns");
+  } catch (err: any) {
+    cbbRunStatus.value = err?.data?.statusMessage ?? err?.message ?? "Failed";
+    toast.add({ title: `CBB model: ${cbbRunStatus.value}`, color: "error" });
+  } finally {
+    loadingCbbModel.value = false;
+    refreshCbbRun();
+  }
+}
+
+const loadingCbbEval = ref(false);
+async function gradeCbbResults() {
+  loadingCbbEval.value = true;
+  try {
+    const res = await $fetch<{ graded: number }>("/api/cbb/evaluate");
+    recordRun("CBB Outcomes");
+    toast.add({ title: `Graded ${res.graded} CBB games`, color: "primary" });
+  } catch {
+    toast.add({ title: "Error grading CBB results", color: "error" });
+  } finally {
+    loadingCbbEval.value = false;
+  }
+}
 </script>
 
 <template>
@@ -393,6 +443,30 @@ async function gradeNflResults() {
             <UButton size="lg" icon="i-heroicons-play" :loading="loadingNflModel" label="Run NFL Model" @click="runNflModel" />
             <UButton size="lg" color="warning" variant="subtle" icon="i-heroicons-chart-bar" :loading="loadingNflEval" label="Grade NFL Results" @click="gradeNflResults" />
             <UButton size="lg" color="neutral" variant="ghost" to="/nfl/moneyline" label="View" />
+          </div>
+        </div>
+      </UCard>
+
+      <!-- CBB Model -->
+      <UCard class="mb-6">
+        <div class="flex flex-col md:flex-row md:items-center gap-4">
+          <div class="flex items-start gap-3 flex-1">
+            <div class="p-2 bg-primary-50 rounded-lg shrink-0">
+              <UIcon name="i-lucide-dribbble" class="w-5 h-5 text-primary" />
+            </div>
+            <div>
+              <h3 class="font-semibold text-gray-900">College Basketball Model (simulated scores)</h3>
+              <p class="text-sm text-gray-500 mt-0.5">
+                Fits tempo-free team ratings on every D1 game so far, then simulates today's games 10,000 times. Data refreshes ~7 AM ET; run after that.
+              </p>
+              <p class="text-xs text-gray-500 mt-1" v-if="cbbRunStatus || lastCbbRun">
+                {{ cbbRunStatus ?? `Last run: ${lastCbbRun?.status} · ${new Date(lastCbbRun!.startedAt).toLocaleString()}${lastCbbRun?.error ? ` · ${lastCbbRun.error}` : ""}` }}
+              </p>
+            </div>
+          </div>
+          <div class="flex gap-2 shrink-0">
+            <UButton size="lg" icon="i-heroicons-play" :loading="loadingCbbModel" label="Run CBB Model" @click="runCbbModel" />
+            <UButton size="lg" color="warning" variant="subtle" icon="i-heroicons-chart-bar" :loading="loadingCbbEval" label="Grade CBB Results" @click="gradeCbbResults" />
           </div>
         </div>
       </UCard>

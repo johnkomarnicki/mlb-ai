@@ -2,7 +2,7 @@
 const route = useRoute();
 
 const tabs = [
-  { label: "Moneyline", to: "/nfl/moneyline", icon: "i-lucide-trophy" },
+  { label: "Games", to: "/nfl/moneyline", icon: "i-lucide-trophy" },
   { label: "Anytime TD", to: "/nfl/touchdowns", icon: "i-lucide-target" },
   { label: "Team Ratings", to: "/nfl/ratings", icon: "i-lucide-bar-chart-3" },
 ];

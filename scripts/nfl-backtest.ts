@@ -20,10 +20,11 @@ import { runNflWeek, BLEND_PARAMS } from "../server/utils/nfl/model";
 import { RATING_PARAMS } from "../server/utils/nfl/teamRatings";
 import { GAME_PARAMS } from "../server/utils/nfl/gameModel";
 import { USAGE_PARAMS } from "../server/utils/nfl/playerUsage";
-import { devigTwoWay, expectedValue } from "../server/utils/nfl/market";
+import { devigTwoWay, expectedValue, americanToDecimal } from "../server/utils/nfl/market";
+import { settleBet, BET_RULES } from "../server/utils/nfl/bets";
 
 const overrides = JSON.parse(process.env.NFL_PARAMS ?? "{}");
-for (const [name, target] of Object.entries({ RATING_PARAMS, GAME_PARAMS, USAGE_PARAMS, BLEND_PARAMS })) {
+for (const [name, target] of Object.entries({ RATING_PARAMS, GAME_PARAMS, USAGE_PARAMS, BLEND_PARAMS, BET_RULES })) {
   if (overrides[name]) Object.assign(target, overrides[name]);
 }
 
@@ -44,6 +45,8 @@ const [schedule, plays, playerWeeks, priorPlayerWeeks, priorTeamWeeks, injuries,
 ]);
 const xtdPlays = existsSync(`${dir}/play_by_play_${season - 1}.csv.gz`) ? await loadPlayByPlay(season - 1) : [];
 
+const best = { bets: 0, units: 0, wins: 0, losses: 0, pushes: 0, byType: {} as Record<string, { n: number; units: number }> };
+
 const ll = (p: number, y: number) => -(y * Math.log(Math.max(1e-6, p)) + (1 - y) * Math.log(Math.max(1e-6, 1 - p)));
 const g = { n: 0, llModel: 0, llMarket: 0, brierModel: 0, brierMarket: 0, ats: 0, atsN: 0, marginErr: 0, mktMarginErr: 0, totalErr: 0, totalBias: 0, mktTotalErr: 0, ou: 0, ouN: 0, bets: 0, profit: 0, pickRight: 0, blends: new Map<number, number>() };
 const tdRows: { p: number; y: number; base: number }[] = [];
@@ -55,7 +58,21 @@ for (let week = fromWeek; week <= toWeek; week++) {
   );
   for (const p of games) {
     const s = schedule.find((x) => x.gameId === p.gameId)!;
-    if (s.homeScore == null || s.awayScore == null || s.homeScore === s.awayScore) continue;
+    if (s.homeScore == null || s.awayScore == null) continue;
+    // Best bet (ML/spread/total or none), flat 1u at the stored (closing) price.
+    if (p.bestBetType && p.bestBetSide && p.bestBetOdds != null) {
+      const r = settleBet({ type: p.bestBetType, side: p.bestBetSide, line: p.bestBetLine }, s.homeScore, s.awayScore);
+      const u = r === "win" ? americanToDecimal(p.bestBetOdds)! - 1 : r === "loss" ? -1 : 0;
+      best.bets++;
+      best.units += u;
+      if (r === "win") best.wins++;
+      else if (r === "loss") best.losses++;
+      else best.pushes++;
+      const t = (best.byType[p.bestBetType] ??= { n: 0, units: 0 });
+      t.n++;
+      t.units += u;
+    }
+    if (s.homeScore === s.awayScore) continue;
     const y = s.homeScore > s.awayScore ? 1 : 0;
     const mkt = devigTwoWay(s.homeMoneyline, s.awayMoneyline);
     g.n++;
@@ -137,6 +154,13 @@ console.log(JSON.stringify({
   totalMAE: { model: r(g.totalErr / g.n, 2), market: r(g.mktTotalErr / g.n, 2), modelBias: r(g.totalBias / g.n, 2) },
   ouVsClose: `${g.ou}/${g.ouN} (${r((100 * g.ou) / g.ouN, 1)}%)`,
   mlBetsAtClose: { bets: g.bets, units: r(g.profit, 2), roi: g.bets ? r(g.profit / g.bets, 3) : null },
+  bestBetsAtClose: {
+    bets: best.bets,
+    record: `${best.wins}-${best.losses}-${best.pushes}`,
+    units: r(best.units, 2),
+    roi: best.bets ? r(best.units / best.bets, 3) : null,
+    byType: Object.fromEntries(Object.entries(best.byType).map(([k, v]) => [k, { n: v.n, units: r(v.units, 2) }])),
+  },
 }, null, 1));
 
 // TD calibration

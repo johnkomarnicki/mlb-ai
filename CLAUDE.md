@@ -162,3 +162,12 @@ Full write-up in `docs/nfl-model.md`. Repo-owned (no LLM) moneyline + anytime-TD
 - Predictions include HTML-formatted analysis summaries
 - Vegas odds integration for comparison
 - Daily evaluation compares predictions vs actual results
+## College Basketball Model (men's D1)
+
+Simulated scores and winners for every D1 game; no props, no bet picks. Full write-up: `docs/cbb-model.md`.
+
+- **Data:** sportsdataverse (hoopR) GitHub releases of ESPN team box scores + schedules (daily ~7 AM ET); The Odds API `basketball_ncaab` for lines.
+- **Model:** `server/utils/cbb/` — tempo-free ratings (points per 100 possessions + pace, opponent/venue adjusted ridge regression toward a preseason prior in `priors-<season>.json`), 10,000-run game simulation with overtime. Params in `params.ts`.
+- **Endpoints:** `/api/cbb/runModel` (background, logs `cbbModelRuns`; `date`, `wait`, `includeStarted`, `key`), `/api/cbb/evaluate`.
+- **Tables:** `cbbSimGames`, `cbbTeamRatings`, `cbbModelRuns`. The older `cbbGamePredictions` table (screenshot uploads, `/dashboard/cbb`) is a separate feature.
+- **Research/backtest scripts:** `scripts/cbb/` (Python). Rebuild the prior file before each new season.

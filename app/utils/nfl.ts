@@ -50,3 +50,24 @@ export function kickoffLabel(gameday: string, gametime: string | null): string {
 export function nflWeekLabel(week: number): string {
   return ({ 19: "Wild Card", 20: "Divisional", 21: "Conference", 22: "Super Bowl" } as Record<number, string>)[week] ?? `Week ${week}`;
 }
+
+/** Best values: top-end scorers at reasonable prices where the model is at
+ * least level with the market. Mirrors TD_VALUE_RULES in server/utils/nfl/model.ts,
+ * applied here too so it works on weeks run before the rule changed. */
+export const TD_VALUE = { minOdds: -200, maxOdds: 250, minProb: 0.35, minEdge: 0 };
+
+export function isTdValue(r: { anytimeProb: number; marketOdds: number | null; edge: number | null }) {
+  return (
+    r.marketOdds != null &&
+    r.marketOdds >= TD_VALUE.minOdds &&
+    r.marketOdds <= TD_VALUE.maxOdds &&
+    r.anytimeProb >= TD_VALUE.minProb &&
+    r.edge != null &&
+    r.edge >= TD_VALUE.minEdge
+  );
+}
+
+/** Graded-value props, best expected value first. */
+export function tdBestValues<T extends { anytimeProb: number; marketOdds: number | null; edge: number | null; ev: number | null }>(rows: T[], n = 6): T[] {
+  return rows.filter(isTdValue).sort((a, b) => (b.ev ?? 0) - (a.ev ?? 0)).slice(0, n);
+}

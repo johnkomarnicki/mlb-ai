@@ -38,11 +38,11 @@ const { data: rows, error: rowsError } = await useAsyncData(
 const { data: record } = await useAsyncData("nfl-td-record", async () => {
   const { data, error } = await client
     .from("nflTdPredictions")
-    .select("anytimeProb, scored, profitUnits, ev")
+    .select("anytimeProb, scored, profitUnits, grade")
     .not("scored", "is", null);
   if (error) throw error;
   const all = data ?? [];
-  const bets = all.filter((r) => (r.ev ?? 0) > 0 && r.profitUnits != null);
+  const bets = all.filter((r) => r.grade != null && r.profitUnits != null);
   return {
     n: all.length,
     predicted: all.length ? all.reduce((s, r) => s + r.anytimeProb, 0) / all.length : null,
@@ -77,7 +77,8 @@ const filtered = computed(() =>
 const hasOdds = computed(() => (rows.value ?? []).some((r) => r.marketOdds != null));
 const topPlays = computed(() => {
   const list = rows.value ?? [];
-  if (hasOdds.value) return list.filter((r) => (r.ev ?? 0) > 0).sort((a, b) => (b.grade ?? 0) - (a.grade ?? 0)).slice(0, 6);
+  // Top-end scorers (35%+) priced -200 to +250, model at or above the market.
+  if (hasOdds.value) return tdBestValues(list);
   return list.slice(0, 6);
 });
 
@@ -183,7 +184,7 @@ const columns: TableColumn<TdRow>[] = [
   },
 ];
 const sorting = ref([{ id: "anytime", desc: true }]);
-watch(hasOdds, (v) => (sorting.value = [{ id: v ? "grade" : "anytime", desc: true }]), { immediate: true });
+// Highest-probability targets first; graded values are in the cards above.
 
 // --- Detail modal ---
 const open = ref(false);
@@ -270,14 +271,14 @@ const usageRows = [
         <USwitch v-model="onlyOdds" label="Only players with odds" :disabled="!hasOdds" />
         <div v-if="record && record.n > 0" class="ml-auto flex flex-wrap gap-x-6 text-sm">
           <span><span class="text-muted">Hit rate</span> <b>{{ fmtPct(record.actual, 1) }}</b> <span class="text-muted">vs {{ fmtPct(record.predicted, 1) }} predicted ({{ record.n }})</span></span>
-          <span v-if="record.bets"><span class="text-muted">+EV props</span> <b :class="record.units >= 0 ? 'text-green-600' : 'text-red-600'">{{ fmtSigned(record.units, 2) }}u</b> <span class="text-muted">({{ record.bets }})</span></span>
+          <span v-if="record.bets"><span class="text-muted">Graded values</span> <b :class="record.units >= 0 ? 'text-green-600' : 'text-red-600'">{{ fmtSigned(record.units, 2) }}u</b> <span class="text-muted">({{ record.bets }})</span></span>
         </div>
       </div>
 
       <p class="text-muted text-sm max-w-4xl">
-        Probabilities are conditional on the player suiting up (anytime-TD bets are void if he's inactive). Each player's share of his team's rushing and
-        receiving TDs comes from expected TDs by field position, inside-10 carries, red-zone and end-zone targets, snap trends and injuries, adjusted for the
-        opponent's TDs allowed by position, then run through the same 10,000 game simulations as the moneyline model.
+        Sorted by touchdown chance, so the real red-zone and goal-line targets come first. <b>Best values</b> are top-end scorers only: the model gives him 35%+,
+        the best price is between -200 and +250, and the model is at or above the no-vig market. Long shots stay ungraded:
+        at +800, a few points of normal model error look like a huge edge. Probabilities assume the player is active (the bet is void if he isn't).
       </p>
 
       <div v-if="topPlays.length" class="grid sm:grid-cols-2 lg:grid-cols-3 gap-3">

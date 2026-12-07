@@ -38,10 +38,15 @@ player (anytime touchdown) predictions from the same simulated games.
 8. **Simulation** (`simulation.ts`): 10,000 drive-by-drive games with in-game
    script (late leaders run, trailers pass). Each TD is credited to a player,
    so anytime/2+ TD probabilities share the game's correlation with pace and script.
-9. **Market blend + grade** (`model.ts`, `market.ts`): ML blended 25% model /
-   75% market; TD 60/40. EV at best price, quarter-Kelly, 0–10 grade from EV and
-   edge × confidence. Confidence drops for small samples, QB changes, large gaps
-   vs the market (likely missing news), and long shots.
+9. **Best bet** (`bets.ts`, model v2): for every game the moneyline, spread
+   and total (both sides) are priced with a 25% model / 75% no-vig market blend.
+   Spread cover chance comes from the simulated margin (normal approximation);
+   over chance straight from the simulation. The best bet is the highest-EV
+   option that is eligible and at least +3% EV; moneylines longer than +250 are
+   not eligible. Otherwise the game shows **No bet**. The projected winner is
+   shown separately. Grade (0–10) and quarter-Kelly describe the best bet;
+   confidence drops for small samples, QB changes and big gaps vs the market.
+   Anytime TD blends 60% model / 40% market.
 
 `/api/nfl/evaluate` grades finished games (ML pick, favorite, units) and props
 (actual TDs; inactive players are left ungraded = void).
@@ -55,19 +60,44 @@ player (anytime touchdown) predictions from the same simulated games.
 | Model log loss | 0.649 | 0.603 |
 | Closing market log loss | 0.617 | 0.603 |
 | Best blend (model weight) | 0.0 | 0.4–0.5 |
-| +EV ML bets at close | −10.8% ROI (87) | −8.6% ROI (46) |
+| +EV ML bets at close (old rule) | −10.8% ROI (87) | −8.6% ROI (46) |
+| Best bets at close (v2 rule) | +18.8% ROI (69) | +13.3% ROI (40) |
 | Anytime TD log loss (model / TD-rate baseline) | 0.485 / 0.517 | 0.500 / 0.549 |
 
 Takeaways: the moneyline model is roughly market-quality but does not beat
-closing lines, so treat ML grades as a shortlist and bet early/at the best
-price. The TD model is well calibrated and clearly beats a player's own TD
+closing lines on its own.
+
+### Why picks leaned to underdogs, and the best-bet rule (Dec 2026)
+
+Picking the higher-EV moneyline side in every game chose the underdog 68% of
+the time (167 of 187 +EV picks). The model is less extreme than the market
+(avg 14.8 vs 17.2 pts from 50/50) because the market has information it
+doesn't, and long odds turn small probability gaps into large EVs. Betting
+those sides lost money. Things tried that did **not** help: stretching model
+probabilities (worse log loss and ROI), narrowing the simulated margin spread,
+and spreads on their own (model side covered 41–45% when it disagreed with the
+close by 1.5–5 pts). Totals alone were inconsistent (53% in 2025, 45% in 2026).
+
+What did work: choose the best of moneyline / spread / total, require +3% EV,
+and exclude moneylines longer than +250 (the favorite-longshot bias). Through
+the real pipeline at closing prices:
+
+| | Bets | Record | Units | ROI |
+|---|---|---|---|---|
+| 2025 wk 3–18 | 69 | 37-32 | +13.0 | +18.8% |
+| 2026 wk 3–12 | 40 | 21-18-1 | +5.3 | +13.3% |
+
+Without the +250 cap the same rule lost money in both seasons. The rule was
+chosen on this data and the samples are small, so it's a filter, not proof;
+track it with `/api/nfl/evaluate` (graded as `bestBetResult` / `profitUnits`).
+Tunables: `BET_RULES` in `bets.ts`. The TD model is well calibrated and clearly beats a player's own TD
 rate; no historical prop odds exist to measure ROI, so track it via
 `/api/nfl/evaluate`.
 
 ## Tuning
 
 All tunables live in exported `*_PARAMS` objects (`RATING_PARAMS`,
-`GAME_PARAMS`, `USAGE_PARAMS`, `BLEND_PARAMS`, `GUARDRAILS`). The backtest
+`GAME_PARAMS`, `USAGE_PARAMS`, `BLEND_PARAMS`, `GUARDRAILS`) and `BET_RULES`. The backtest
 accepts overrides via `NFL_PARAMS='{"GAME_PARAMS":{"HOME_FIELD_PTS":2}}'`.
 
 ## Schedule
@@ -76,3 +106,12 @@ Run Wednesday (stats refreshed, lines open) and Sunday ~10:30 AM ET (final
 injury designations). Games already kicked off are skipped unless
 `includeStarted=1`. Grade results Tuesday. For an external scheduler, set
 `NFL_CRON_SECRET` and call `/api/nfl/runModel?key=...` / `/api/nfl/evaluate`.
+
+## Display changes (Dec 7, 2026)
+
+- **Games show no bet picks.** A best bet could back one team while the projection said the other team wins, which read as a contradiction. The Games page (and app tab) now shows the simulated score, projected winner and win %, and the model's spread and total next to the market's. `bets.ts` still computes options and writes the best-bet columns, but nothing displays them; delete that block in `model.ts` if you want them gone from the data too.
+- **Anytime TD grades only real targets at decent prices** (`TD_VALUE_RULES` in `model.ts`): +350 or shorter, model probability 25%+, and 2+ points over the no-vig market. Everyone else is ungraded. Lists sort by touchdown probability. Week 13 check: the top 15 by probability scored 9 (expected 8.3); the long shots that topped the old EV-sorted list mostly didn't.
+
+### Best values retargeted (Dec 7, 2026)
+
+The 25%+ / +350 / 2-point rule still surfaced mid-tier players. Best values (and grades) now need a **top-end role**: model probability 35%+, best price between -200 and +250, and the model at or above the no-vig market. Ranked by EV. The website and app apply the rule client-side too, so weeks run before the change show the new list right away; grades follow on the next model run.

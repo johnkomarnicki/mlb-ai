@@ -1,4 +1,5 @@
-import { serverSupabaseServiceRole, serverSupabaseUser } from "#supabase/server";
+import { serverSupabaseServiceRole } from "#supabase/server";
+import { assertModelAdmin } from "../../utils/admin";
 import { DateTime } from "luxon";
 import type { Database } from "../../../database.types";
 import {
@@ -25,7 +26,6 @@ import { fetchGameWeather, kickoffUtc } from "../../utils/nfl/weather";
 // Suggested schedule: Wednesday morning (after nflverse refreshes stats and
 // lines open) and Sunday ~10:30 AM ET (final injury designations + odds).
 
-const ADMIN_EMAIL = "johnkomarnickicontact@gmail.com";
 
 function currentSeason(): number {
   const now = DateTime.now().setZone("America/New_York");
@@ -42,13 +42,7 @@ export default defineEventHandler(async (event) => {
   const config = useRuntimeConfig();
   const query = getQuery(event);
 
-  const secret = config.nflCronSecret as string | undefined;
-  if (secret && query.key !== secret) {
-    const user = await serverSupabaseUser(event).catch(() => null);
-    if (user?.email !== ADMIN_EMAIL) {
-      throw createError({ statusCode: 403, statusMessage: "Admin only" });
-    }
-  }
+  await assertModelAdmin(event);
 
   const client = await serverSupabaseServiceRole<Database>(event);
   const season = query.season ? Number(query.season) : currentSeason();

@@ -1,0 +1,166 @@
+{
+ "mu": 105.58729457506593,
+ "tau": 71.25635243304434,
+ "games": [
+  {
+   "game_id": "401925882",
+   "home": "Montana State Bobcats",
+   "away": "West Coast Baptist Eagles",
+   "ph": 107.0,
+   "pa": 52.54,
+   "poss": 72.01
+  },
+  {
+   "game_id": "401906810",
+   "home": "Oklahoma Sooners",
+   "away": "Alabama State Hornets",
+   "ph": 82.97,
+   "pa": 60.35,
+   "poss": 67.64
+  },
+  {
+   "game_id": "401918458",
+   "home": "Ole Miss Rebels",
+   "away": "William & Mary Tribe",
+   "ph": 89.04,
+   "pa": 66.59,
+   "poss": 74.96
+  },
+  {
+   "game_id": "401926220",
+   "home": "Tennessee Tech Golden Eagles",
+   "away": "Welch Flames",
+   "ph": 105.15,
+   "pa": 58.04,
+   "poss": 75.62
+  },
+  {
+   "game_id": "401925052",
+   "home": "LSU New Orleans Privateers",
+   "away": "Texas A&M-Corpus Christi Islanders",
+   "ph": 72.2,
+   "pa": 78.78,
+   "poss": 71.88
+  },
+  {
+   "game_id": "401924994",
+   "home": "McNeese Cowboys",
+   "away": "Incarnate Word Cardinals",
+   "ph": 83.38,
+   "pa": 68.58,
+   "poss": 69.61
+  },
+  {
+   "game_id": "401917562",
+   "home": "Loyola Marymount Lions",
+   "away": "Florida Gulf Coast Eagles",
+   "ph": 75.58,
+   "pa": 71.56,
+   "poss": 68.64
+  },
+  {
+   "game_id": "401921882",
+   "home": "Iowa Hawkeyes",
+   "away": "Indiana Hoosiers",
+   "ph": 72.54,
+   "pa": 68.06,
+   "poss": 63.64
+  },
+  {
+   "game_id": "401921188",
+   "home": "Lafayette Leopards",
+   "away": "Pennsylvania Quakers",
+   "ph": 75.65,
+   "pa": 76.61,
+   "poss": 71.98
+  },
+  {
+   "game_id": "401920986",
+   "home": "Lamar Cardinals",
+   "away": "East Texas A&M Lions",
+   "ph": 83.13,
+   "pa": 69.24,
+   "poss": 72.67
+  },
+  {
+   "game_id": "401920871",
+   "home": "Seton Hall Pirates",
+   "away": "NJIT Highlanders",
+   "ph": 81.63,
+   "pa": 54.94,
+   "poss": 68.29
+  },
+  {
+   "game_id": "401920821",
+   "home": "SE Louisiana Lions",
+   "away": "Houston Christian Huskies",
+   "ph": 71.96,
+   "pa": 71.9,
+   "poss": 67.83
+  },
+  {
+   "game_id": "401920204",
+   "home": "VCU Rams",
+   "away": "North Carolina Central Eagles",
+   "ph": 83.14,
+   "pa": 59.19,
+   "poss": 67.71
+  },
+  {
+   "game_id": "401919832",
+   "home": "Coppin State Eagles",
+   "away": "Mercyhurst Lakers",
+   "ph": 68.19,
+   "pa": 66.19,
+   "poss": 67.79
+  },
+  {
+   "game_id": "401911384",
+   "home": "Charleston Southern Buccaneers",
+   "away": "Warren Wilson Owls",
+   "ph": 92.5,
+   "pa": 57.0,
+   "poss": 72.7
+  },
+  {
+   "game_id": "401911205",
+   "home": "Fordham Rams",
+   "away": "Fairleigh Dickinson Knights",
+   "ph": 76.36,
+   "pa": 64.4,
+   "poss": 68.0
+  },
+  {
+   "game_id": "401906796",
+   "home": "Mississippi State Bulldogs",
+   "away": "Alabama A&M Bulldogs",
+   "ph": 84.58,
+   "pa": 62.97,
+   "poss": 69.93
+  },
+  {
+   "game_id": "401926204",
+   "home": "VMI Keydets",
+   "away": "Christendom Crusaders",
+   "ph": 90.87,
+   "pa": 58.41,
+   "poss": 72.98
+  },
+  {
+   "game_id": "401912235",
+   "home": "Army Black Knights",
+   "away": "York (NY) Cardinals",
+   "ph": 86.56,
+   "pa": 57.19,
+   "poss": 68.23
+  },
+  {
+   "game_id": "401926209",
+   "home": "Western Carolina Catamounts",
+   "away": "Southern Virginia Knights",
+   "ph": 97.04,
+   "pa": 52.88,
+   "poss": 70.57
+  }
+ ]
+}

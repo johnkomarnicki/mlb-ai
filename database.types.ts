@@ -41,6 +41,24 @@ export type Database = {
     Tables: {
       nflGamePredictions: {
         Row: {
+          projectedWinner: string | null
+          projectedWinnerProb: number | null
+          homeSpreadOdds: number | null
+          awaySpreadOdds: number | null
+          overOdds: number | null
+          underOdds: number | null
+          betOptions: Json | null
+          bestBetType: string | null
+          bestBetSide: string | null
+          bestBetLabel: string | null
+          bestBetLine: number | null
+          bestBetOdds: number | null
+          bestBetBook: string | null
+          bestBetModelProb: number | null
+          bestBetMarketProb: number | null
+          bestBetEv: number | null
+          bestBetEdge: number | null
+          bestBetResult: string | null
           actualAwayScore: number | null
           actualHomeScore: number | null
           awayMl: number | null
@@ -100,6 +118,24 @@ export type Database = {
           winProbHome: number
         }
         Insert: {
+          projectedWinner?: string | null
+          projectedWinnerProb?: number | null
+          homeSpreadOdds?: number | null
+          awaySpreadOdds?: number | null
+          overOdds?: number | null
+          underOdds?: number | null
+          betOptions?: Json | null
+          bestBetType?: string | null
+          bestBetSide?: string | null
+          bestBetLabel?: string | null
+          bestBetLine?: number | null
+          bestBetOdds?: number | null
+          bestBetBook?: string | null
+          bestBetModelProb?: number | null
+          bestBetMarketProb?: number | null
+          bestBetEv?: number | null
+          bestBetEdge?: number | null
+          bestBetResult?: string | null
           actualAwayScore?: number | null
           actualHomeScore?: number | null
           awayMl?: number | null
@@ -159,6 +195,24 @@ export type Database = {
           winProbHome: number
         }
         Update: {
+          projectedWinner?: string | null
+          projectedWinnerProb?: number | null
+          homeSpreadOdds?: number | null
+          awaySpreadOdds?: number | null
+          overOdds?: number | null
+          underOdds?: number | null
+          betOptions?: Json | null
+          bestBetType?: string | null
+          bestBetSide?: string | null
+          bestBetLabel?: string | null
+          bestBetLine?: number | null
+          bestBetOdds?: number | null
+          bestBetBook?: string | null
+          bestBetModelProb?: number | null
+          bestBetMarketProb?: number | null
+          bestBetEv?: number | null
+          bestBetEdge?: number | null
+          bestBetResult?: string | null
           actualAwayScore?: number | null
           actualHomeScore?: number | null
           awayMl?: number | null
@@ -422,6 +476,309 @@ export type Database = {
           status?: string
           summary?: Json | null
           week?: number | null
+        }
+        Relationships: []
+      }
+      cbbModelRuns: {
+        Row: {
+          id: number
+          season: number | null
+          gameDate: string | null
+          status: string
+          summary: Json | null
+          error: string | null
+          startedAt: string
+          finishedAt: string | null
+        }
+        Insert: {
+          id?: number
+          season?: number | null
+          gameDate?: string | null
+          status?: string
+          summary?: Json | null
+          error?: string | null
+          startedAt?: string
+          finishedAt?: string | null
+        }
+        Update: {
+          id?: number
+          season?: number | null
+          gameDate?: string | null
+          status?: string
+          summary?: Json | null
+          error?: string | null
+          startedAt?: string
+          finishedAt?: string | null
+        }
+        Relationships: []
+      }
+      cbbSimGames: {
+        Row: {
+          gameId: number
+          season: number
+          gameDate: string
+          startTime: string | null
+          neutral: boolean
+          conferenceGame: boolean
+          notes: string | null
+          venue: string | null
+          venueCity: string | null
+          homeId: number
+          homeName: string
+          homeShort: string | null
+          homeAbbr: string | null
+          homeLogo: string | null
+          homeApRank: number | null
+          awayId: number
+          awayName: string
+          awayShort: string | null
+          awayAbbr: string | null
+          awayLogo: string | null
+          awayApRank: number | null
+          projHomeScore: number
+          projAwayScore: number
+          projSpread: number
+          projTotal: number
+          possessions: number | null
+          homeWinProb: number
+          projectedWinner: string | null
+          projectedWinnerProb: number | null
+          otProb: number | null
+          homeBy10Prob: number | null
+          awayBy10Prob: number | null
+          marginLow: number | null
+          marginHigh: number | null
+          totalLow: number | null
+          totalHigh: number | null
+          homeAdjO: number | null
+          homeAdjD: number | null
+          homeAdjEM: number | null
+          homeTempo: number | null
+          homeModelRank: number | null
+          homeRecord: string | null
+          awayAdjO: number | null
+          awayAdjD: number | null
+          awayAdjEM: number | null
+          awayTempo: number | null
+          awayModelRank: number | null
+          awayRecord: string | null
+          marketSpread: number | null
+          marketTotal: number | null
+          homeMl: number | null
+          awayMl: number | null
+          marketHomeWinProb: number | null
+          homeCoverProb: number | null
+          overProb: number | null
+          factors: Json | null
+          modelVersion: string | null
+          actualHomeScore: number | null
+          actualAwayScore: number | null
+          winnerCorrect: boolean | null
+          marginError: number | null
+          totalError: number | null
+          marketMarginError: number | null
+          evaluatedAt: string | null
+          createdAt: string
+          updatedAt: string
+        }
+        Insert: {
+          gameId: number
+          season: number
+          gameDate: string
+          startTime?: string | null
+          neutral?: boolean
+          conferenceGame?: boolean
+          notes?: string | null
+          venue?: string | null
+          venueCity?: string | null
+          homeId: number
+          homeName: string
+          homeShort?: string | null
+          homeAbbr?: string | null
+          homeLogo?: string | null
+          homeApRank?: number | null
+          awayId: number
+          awayName: string
+          awayShort?: string | null
+          awayAbbr?: string | null
+          awayLogo?: string | null
+          awayApRank?: number | null
+          projHomeScore: number
+          projAwayScore: number
+          projSpread: number
+          projTotal: number
+          possessions?: number | null
+          homeWinProb: number
+          projectedWinner?: string | null
+          projectedWinnerProb?: number | null
+          otProb?: number | null
+          homeBy10Prob?: number | null
+          awayBy10Prob?: number | null
+          marginLow?: number | null
+          marginHigh?: number | null
+          totalLow?: number | null
+          totalHigh?: number | null
+          homeAdjO?: number | null
+          homeAdjD?: number | null
+          homeAdjEM?: number | null
+          homeTempo?: number | null
+          homeModelRank?: number | null
+          homeRecord?: string | null
+          awayAdjO?: number | null
+          awayAdjD?: number | null
+          awayAdjEM?: number | null
+          awayTempo?: number | null
+          awayModelRank?: number | null
+          awayRecord?: string | null
+          marketSpread?: number | null
+          marketTotal?: number | null
+          homeMl?: number | null
+          awayMl?: number | null
+          marketHomeWinProb?: number | null
+          homeCoverProb?: number | null
+          overProb?: number | null
+          factors?: Json | null
+          modelVersion?: string | null
+          actualHomeScore?: number | null
+          actualAwayScore?: number | null
+          winnerCorrect?: boolean | null
+          marginError?: number | null
+          totalError?: number | null
+          marketMarginError?: number | null
+          evaluatedAt?: string | null
+          createdAt?: string
+          updatedAt?: string
+        }
+        Update: {
+          gameId?: number
+          season?: number
+          gameDate?: string
+          startTime?: string | null
+          neutral?: boolean
+          conferenceGame?: boolean
+          notes?: string | null
+          venue?: string | null
+          venueCity?: string | null
+          homeId?: number
+          homeName?: string
+          homeShort?: string | null
+          homeAbbr?: string | null
+          homeLogo?: string | null
+          homeApRank?: number | null
+          awayId?: number
+          awayName?: string
+          awayShort?: string | null
+          awayAbbr?: string | null
+          awayLogo?: string | null
+          awayApRank?: number | null
+          projHomeScore?: number
+          projAwayScore?: number
+          projSpread?: number
+          projTotal?: number
+          possessions?: number | null
+          homeWinProb?: number
+          projectedWinner?: string | null
+          projectedWinnerProb?: number | null
+          otProb?: number | null
+          homeBy10Prob?: number | null
+          awayBy10Prob?: number | null
+          marginLow?: number | null
+          marginHigh?: number | null
+          totalLow?: number | null
+          totalHigh?: number | null
+          homeAdjO?: number | null
+          homeAdjD?: number | null
+          homeAdjEM?: number | null
+          homeTempo?: number | null
+          homeModelRank?: number | null
+          homeRecord?: string | null
+          awayAdjO?: number | null
+          awayAdjD?: number | null
+          awayAdjEM?: number | null
+          awayTempo?: number | null
+          awayModelRank?: number | null
+          awayRecord?: string | null
+          marketSpread?: number | null
+          marketTotal?: number | null
+          homeMl?: number | null
+          awayMl?: number | null
+          marketHomeWinProb?: number | null
+          homeCoverProb?: number | null
+          overProb?: number | null
+          factors?: Json | null
+          modelVersion?: string | null
+          actualHomeScore?: number | null
+          actualAwayScore?: number | null
+          winnerCorrect?: boolean | null
+          marginError?: number | null
+          totalError?: number | null
+          marketMarginError?: number | null
+          evaluatedAt?: string | null
+          createdAt?: string
+          updatedAt?: string
+        }
+        Relationships: []
+      }
+      cbbTeamRatings: {
+        Row: {
+          season: number
+          teamId: number
+          teamName: string
+          shortName: string | null
+          abbr: string | null
+          logo: string | null
+          adjO: number
+          adjD: number
+          adjEM: number
+          tempo: number
+          rank: number
+          offRank: number | null
+          defRank: number | null
+          games: number | null
+          wins: number | null
+          losses: number | null
+          asOf: string | null
+          updatedAt: string
+        }
+        Insert: {
+          season: number
+          teamId: number
+          teamName: string
+          shortName?: string | null
+          abbr?: string | null
+          logo?: string | null
+          adjO: number
+          adjD: number
+          adjEM: number
+          tempo: number
+          rank: number
+          offRank?: number | null
+          defRank?: number | null
+          games?: number | null
+          wins?: number | null
+          losses?: number | null
+          asOf?: string | null
+          updatedAt?: string
+        }
+        Update: {
+          season?: number
+          teamId?: number
+          teamName?: string
+          shortName?: string | null
+          abbr?: string | null
+          logo?: string | null
+          adjO?: number
+          adjD?: number
+          adjEM?: number
+          tempo?: number
+          rank?: number
+          offRank?: number | null
+          defRank?: number | null
+          games?: number | null
+          wins?: number | null
+          losses?: number | null
+          asOf?: string | null
+          updatedAt?: string
         }
         Relationships: []
       }

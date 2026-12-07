@@ -1,0 +1,18 @@
+{
+ "HCA": 4.5,
+ "HALF_LIFE": 1000,
+ "PRIOR_W": 4,
+ "PRIOR_REG": 0.9,
+ "NEW_O": -26,
+ "NEW_D": 26,
+ "NEW_T": 0.0,
+ "TEMPO_PRIOR_W": 4.0,
+ "TEMPO_REG": 0.75,
+ "BLOWOUT": 0,
+ "LUCK3": 0.7,
+ "NEW_W": 2,
+ "MIN_GAMES_D1": 10,
+ "SKILL3_PRIOR": 1000000000.0,
+ "TOTAL_K": 0.7,
+ "TEMPO_HALF_LIFE": 80
+}

@@ -3,10 +3,12 @@ import { DateTime } from "luxon";
 import type { Database } from "../../../database.types";
 import { loadSchedule, loadPlayerWeeks } from "../../utils/nfl/data";
 import { americanToDecimal } from "../../utils/nfl/market";
+import { settleBet } from "../../utils/nfl/bets";
 
 // Grades stored NFL predictions once games are final (nflverse fills scores
-// within hours and player stats usually by Monday/Tuesday). Moneyline picks:
-// pickCorrect, favoriteCorrect, and flat-1u profit at the stored price.
+// within hours and player stats usually by Monday/Tuesday). Games:
+// favoriteCorrect, the moneyline value side's pickCorrect, and the best bet's
+// result with flat-1u profit at the stored price.
 // Anytime TD: actual TDs (rushing + receiving + return/fumble-recovery TDs),
 // scored, and flat-1u profit when a market price was captured. Players who
 // didn't play are left ungraded (those bets are void at the book).
@@ -17,7 +19,7 @@ export default defineEventHandler(async (event) => {
 
   const { data: pending, error } = await client
     .from("nflGamePredictions")
-    .select("gameId, season, week, homeTeam, awayTeam, winProbHome, pickTeam, pickOdds")
+    .select("gameId, season, week, homeTeam, awayTeam, winProbHome, pickTeam, pickOdds, bestBetType, bestBetSide, bestBetLine, bestBetOdds")
     .is("evaluatedAt", null);
   if (error) throw createError({ statusCode: 500, statusMessage: error.message });
   if (!pending?.length) return { evaluatedGames: 0, evaluatedPlayers: 0 };
@@ -53,8 +55,17 @@ export default defineEventHandler(async (event) => {
     const tie = g.homeScore === g.awayScore;
     const winner = tie ? null : homeWon ? g.homeTeam : g.awayTeam;
     const pickCorrect = tie ? null : p.pickTeam === winner;
-    const dec = americanToDecimal(p.pickOdds);
-    const profitUnits = tie ? 0 : dec == null ? null : pickCorrect ? +(dec - 1).toFixed(3) : -1;
+
+    // Units are tracked for the best bet only (flat 1u); no bet → null.
+    let bestBetResult: "win" | "loss" | "push" | null = null;
+    let profitUnits: number | null = null;
+    if (p.bestBetType && p.bestBetSide) {
+      bestBetResult = settleBet({ type: p.bestBetType, side: p.bestBetSide, line: p.bestBetLine }, g.homeScore, g.awayScore);
+      const dec = americanToDecimal(p.bestBetOdds);
+      if (bestBetResult && dec != null) {
+        profitUnits = bestBetResult === "win" ? +(dec - 1).toFixed(3) : bestBetResult === "loss" ? -1 : 0;
+      }
+    }
 
     const { data: tdRows } = await client
       .from("nflTdPredictions")
@@ -85,6 +96,7 @@ export default defineEventHandler(async (event) => {
         actualAwayScore: g.awayScore,
         pickCorrect,
         favoriteCorrect: tie ? null : (p.winProbHome >= 0.5) === homeWon,
+        bestBetResult,
         profitUnits,
         evaluatedAt: stamp,
       })

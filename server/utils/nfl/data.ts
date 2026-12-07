@@ -48,7 +48,11 @@ export type NflScheduleGame = {
   awayMoneyline: number | null;
   homeMoneyline: number | null;
   spreadLine: number | null; // + = home favored
+  homeSpreadOdds: number | null;
+  awaySpreadOdds: number | null;
   totalLine: number | null;
+  overOdds: number | null;
+  underOdds: number | null;
   divGame: boolean;
   roof: string | null;
   surface: string | null;
@@ -86,7 +90,11 @@ export async function loadSchedule(seasons: number[]): Promise<NflScheduleGame[]
     awayMoneyline: num(r.away_moneyline),
     homeMoneyline: num(r.home_moneyline),
     spreadLine: num(r.spread_line),
+    homeSpreadOdds: num(r.home_spread_odds),
+    awaySpreadOdds: num(r.away_spread_odds),
     totalLine: num(r.total_line),
+    overOdds: num(r.over_odds),
+    underOdds: num(r.under_odds),
     divGame: r.div_game === "1",
     roof: r.roof || null,
     surface: r.surface || null,

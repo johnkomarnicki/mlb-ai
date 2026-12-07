@@ -29,10 +29,35 @@ export type NflGameOdds = {
   bestHomeBook: string | null;
   bestAwayMl: number | null;
   bestAwayBook: string | null;
-  consensusSpread: number | null; // + = home favored (nflverse convention)
-  consensusTotal: number | null;
+  consensusSpread: number | null; // + = home favored (nflverse convention); the most common line
+  consensusTotal: number | null; // the most common total
+  // Best price at the consensus line, per side
+  bestHomeSpreadOdds: number | null;
+  bestHomeSpreadBook: string | null;
+  bestAwaySpreadOdds: number | null;
+  bestAwaySpreadBook: string | null;
+  bestOverOdds: number | null;
+  bestOverBook: string | null;
+  bestUnderOdds: number | null;
+  bestUnderBook: string | null;
   bookCount: number;
 };
+
+/** Most common value (ties → the one closest to the median). */
+function modeLine(values: number[]): number | null {
+  if (!values.length) return null;
+  const counts = new Map<number, number>();
+  for (const v of values) counts.set(v, (counts.get(v) ?? 0) + 1);
+  const med = median(values) ?? values[0]!;
+  return [...counts.entries()].sort((a, b) => b[1] - a[1] || Math.abs(a[0] - med) - Math.abs(b[0] - med))[0]![0];
+}
+
+type Priced = { point: number; price: number; book: string };
+function bestAt(prices: Priced[], point: number | null): Priced | null {
+  if (point == null) return null;
+  const at = prices.filter((p) => Math.abs(p.point - point) < 1e-6);
+  return at.length ? at.reduce((a, b) => (b.price > a.price ? b : a)) : null;
+}
 
 export type NflTdOdds = {
   eventId: string;
@@ -57,8 +82,10 @@ export async function fetchNflGameOdds(key: string | null | undefined): Promise<
     const homeTeam = TEAM_BY_NAME[e.home_team] ?? e.home_team;
     const awayTeam = TEAM_BY_NAME[e.away_team] ?? e.away_team;
     const fair: number[] = [];
-    const spreads: number[] = [];
-    const totals: number[] = [];
+    const homeSpreads: Priced[] = []; // point in nflverse convention (+ = home favored)
+    const awaySpreads: Priced[] = [];
+    const overs: Priced[] = [];
+    const unders: Priced[] = [];
     let bestHome: { price: number; book: string } | null = null;
     let bestAway: { price: number; book: string } | null = null;
 
@@ -76,11 +103,28 @@ export async function fetchNflGameOdds(key: string | null | undefined): Promise<
       }
       const spread = book.markets.find((m) => m.key === "spreads");
       const homeSpread = spread?.outcomes.find((o) => o.name === e.home_team);
-      if (homeSpread?.point != null) spreads.push(-homeSpread.point);
+      const awaySpread = spread?.outcomes.find((o) => o.name === e.away_team);
+      if (homeSpread?.point != null && awaySpread?.point != null) {
+        // The Odds API gives each side's own handicap (home -3.5 / away +3.5);
+        // store both under the nflverse home-favored line (+3.5).
+        homeSpreads.push({ point: -homeSpread.point, price: homeSpread.price, book: book.title });
+        awaySpreads.push({ point: awaySpread.point, price: awaySpread.price, book: book.title });
+      }
       const total = book.markets.find((m) => m.key === "totals");
       const over = total?.outcomes.find((o) => o.name === "Over");
-      if (over?.point != null) totals.push(over.point);
+      const under = total?.outcomes.find((o) => o.name === "Under");
+      if (over?.point != null && under?.point != null) {
+        overs.push({ point: over.point, price: over.price, book: book.title });
+        unders.push({ point: under.point, price: under.price, book: book.title });
+      }
     }
+
+    const consensusSpread = modeLine(homeSpreads.map((s) => s.point));
+    const consensusTotal = modeLine(overs.map((s) => s.point));
+    const bestHomeSpread = bestAt(homeSpreads, consensusSpread);
+    const bestAwaySpread = bestAt(awaySpreads, consensusSpread);
+    const bestOver = bestAt(overs, consensusTotal);
+    const bestUnder = bestAt(unders, consensusTotal);
 
     return {
       eventId: e.id,
@@ -92,8 +136,16 @@ export async function fetchNflGameOdds(key: string | null | undefined): Promise<
       bestHomeBook: bestHome?.book ?? null,
       bestAwayMl: bestAway?.price ?? null,
       bestAwayBook: bestAway?.book ?? null,
-      consensusSpread: median(spreads),
-      consensusTotal: median(totals),
+      consensusSpread,
+      consensusTotal,
+      bestHomeSpreadOdds: bestHomeSpread?.price ?? null,
+      bestHomeSpreadBook: bestHomeSpread?.book ?? null,
+      bestAwaySpreadOdds: bestAwaySpread?.price ?? null,
+      bestAwaySpreadBook: bestAwaySpread?.book ?? null,
+      bestOverOdds: bestOver?.price ?? null,
+      bestOverBook: bestOver?.book ?? null,
+      bestUnderOdds: bestUnder?.price ?? null,
+      bestUnderBook: bestUnder?.book ?? null,
       bookCount: fair.length,
     };
   });

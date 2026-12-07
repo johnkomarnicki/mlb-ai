@@ -31,11 +31,12 @@ const { data: games } = await useAsyncData("nfl-dash-games", async () => {
   if (!latest.value) return [];
   const { data } = await client
     .from("nflGamePredictions")
-    .select("gameId, homeTeam, awayTeam, pickTeam, pickOdds, pickModelProb, pickMarketProb, ev, grade, projHomeScore, projAwayScore")
+    .select("gameId, homeTeam, awayTeam, gameday, gametime, winProbHome, projectedWinner, projectedWinnerProb, projHomeScore, projAwayScore")
     .eq("season", latest.value.season)
     .eq("week", latest.value.week)
-    .order("grade", { ascending: false, nullsFirst: false })
-    .limit(4);
+    .order("gameday", { ascending: true })
+    .order("gametime", { ascending: true })
+    .limit(8);
   return data ?? [];
 });
 
@@ -43,14 +44,14 @@ const { data: tds } = await useAsyncData("nfl-dash-tds", async () => {
   if (!latest.value) return [];
   const { data } = await client
     .from("nflTdPredictions")
-    .select("playerId, playerName, team, opponent, position, headshot, anytimeProb, marketOdds, ev, grade")
+    .select("playerId, playerName, team, opponent, position, headshot, anytimeProb, marketOdds, edge, ev, grade")
     .eq("season", latest.value.season)
     .eq("week", latest.value.week)
     .order("anytimeProb", { ascending: false })
     .limit(60);
   const rows = data ?? [];
-  const withEdge = rows.filter((r) => (r.ev ?? 0) > 0).sort((a, b) => (b.grade ?? 0) - (a.grade ?? 0));
-  return (withEdge.length >= 3 ? withEdge : rows).slice(0, 6);
+  const values = tdBestValues(rows);
+  return (values.length ? values : rows).slice(0, 6);
 });
 </script>
 
@@ -64,23 +65,25 @@ const { data: tds } = await useAsyncData("nfl-dash-tds", async () => {
     <template v-else>
       <div>
         <div class="flex items-center justify-between mb-3">
-          <h2 class="text-lg font-semibold text-gray-900">Top moneyline grades · {{ nflWeekLabel(latest.week) }}</h2>
+          <h2 class="text-lg font-semibold text-gray-900">Simulated scores · {{ nflWeekLabel(latest.week) }}</h2>
           <UButton variant="link" to="/nfl/moneyline" trailing-icon="i-lucide-arrow-right" label="All games" />
         </div>
         <div class="grid sm:grid-cols-2 lg:grid-cols-4 gap-3">
           <UCard v-for="g in games" :key="g.gameId">
-            <div class="flex items-center justify-between">
+            <div class="flex items-center justify-between gap-2">
               <div class="flex items-center gap-2">
-                <img :src="nflLogo(g.pickTeam)" class="w-9 h-9 object-contain" />
-                <div>
-                  <p class="font-bold">{{ g.pickTeam }} {{ fmtOdds(g.pickOdds) }}</p>
-                  <p class="text-xs text-muted">{{ g.awayTeam }} @ {{ g.homeTeam }}</p>
-                </div>
+                <img :src="nflLogo(g.awayTeam)" class="w-8 h-8 object-contain" />
+                <span class="font-bold">{{ g.projAwayScore.toFixed(0) }}</span>
               </div>
-              <UBadge :color="gradeColor(g.grade)" variant="subtle" :label="g.grade?.toFixed(1) ?? '—'" />
+              <span class="text-muted text-sm">@</span>
+              <div class="flex items-center gap-2">
+                <span class="font-bold">{{ g.projHomeScore.toFixed(0) }}</span>
+                <img :src="nflLogo(g.homeTeam)" class="w-8 h-8 object-contain" />
+              </div>
             </div>
             <p class="text-sm mt-3 text-gray-600">
-              Proj. {{ g.projAwayScore.toFixed(0) }}-{{ g.projHomeScore.toFixed(0) }} · model {{ fmtPct(g.pickModelProb) }} vs mkt {{ fmtPct(g.pickMarketProb) }}
+              {{ g.projectedWinner ?? (g.winProbHome >= 0.5 ? g.homeTeam : g.awayTeam) }}
+              {{ fmtPct(g.projectedWinnerProb ?? Math.max(g.winProbHome, 1 - g.winProbHome)) }} to win · {{ kickoffLabel(g.gameday, g.gametime) }}
             </p>
           </UCard>
         </div>

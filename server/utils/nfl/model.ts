@@ -7,11 +7,12 @@ import { simulateNflGame } from "./simulation";
 import { scheduleWeather } from "./weather";
 import { devigTwoWay, expectedValue, kellyFraction, betGrade, probToAmerican } from "./market";
 import type { NflGameOdds, NflTdOdds } from "./oddsApi";
+import { buildBetOptions, pickBestBet, type BetOption } from "./bets";
 
 // Pure weekly pipeline: data in → game + player predictions out. No Nuxt or
 // Supabase dependencies, so the backtest can run it offline.
 
-export const MODEL_VERSION = "nfl-v1";
+export const MODEL_VERSION = "nfl-v2"; // v2: best bet across ML/spread/total, long-shot ML excluded
 
 // Backtest (2025 wk3-18 + 2026 wk3-12, 385 games, closing lines): the model
 // alone had log loss 0.635 vs the closing market's 0.6115; best blends were
@@ -32,6 +33,23 @@ export const GUARDRAILS = {
   LONGSHOT_CONF: 0.6,
   TD_LONGSHOT_ODDS: 600,
   TD_LONGSHOT_CONF: 0.7,
+};
+
+// Which anytime-TD props can be graded as a value. Two lessons so far:
+// long shots dominated an EV-sorted list (on a +800 prop, a few points of
+// normal model error look like a huge EV), and the mid-tier props that
+// cleared a looser bar weren't the players worth targeting. So a grade now
+// needs a top-end role (35%+, the lead back or the main red-zone target) at a
+// reasonable price where the model is at least level with the no-vig market.
+// Everyone else still shows probability, fair odds and the market price,
+// ungraded. (No historical prop odds exist to backtest prices; the TD model is
+// well calibrated in the higher buckets, 31-69% actual across 25%+ ratings.)
+// Mirrored in app/utils/nfl.ts (TD_VALUE) and the iOS app (TdValueRules).
+export const TD_VALUE_RULES = {
+  MIN_ODDS: -200, // no heavy juice
+  MAX_ODDS: 250, // +250 or shorter
+  MIN_MODEL_PROB: 0.35, // a top-end scoring role
+  MIN_EDGE: 0, // model at or above the no-vig market
 };
 
 export type NflWeekData = {
@@ -83,10 +101,27 @@ export type NflGamePrediction = {
   pickOdds: number | null;
   pickBook: string | null;
   pickFairOdds: number | null;
-  edge: number | null;
-  ev: number | null;
-  kelly: number | null;
-  grade: number | null;
+  edge: number | null; // moneyline value side (pick*)
+  ev: number | null; // moneyline value side (pick*)
+  projectedWinner: string;
+  projectedWinnerProb: number;
+  homeSpreadOdds: number | null;
+  awaySpreadOdds: number | null;
+  overOdds: number | null;
+  underOdds: number | null;
+  betOptions: BetOption[];
+  bestBetType: BetOption["type"] | null; // null = no bet
+  bestBetSide: BetOption["side"] | null;
+  bestBetLabel: string | null;
+  bestBetLine: number | null;
+  bestBetOdds: number | null;
+  bestBetBook: string | null;
+  bestBetModelProb: number | null;
+  bestBetMarketProb: number | null;
+  bestBetEv: number | null;
+  bestBetEdge: number | null;
+  kelly: number | null; // best bet
+  grade: number | null; // best bet (null when no bet)
   confidence: number;
   homeRating: RatingSnapshot;
   awayRating: RatingSnapshot;
@@ -259,7 +294,45 @@ export async function runNflWeek(
         points: null,
       });
     }
-    if (pickOdds != null && pickOdds >= GUARDRAILS.LONGSHOT_ODDS) confidence *= GUARDRAILS.LONGSHOT_CONF;
+    // --- Best bet across moneyline, spread and total ---
+    const liveSpread = odds?.consensusSpread != null;
+    const liveTotal = odds?.consensusTotal != null;
+    const homeSpreadOdds = liveSpread ? odds!.bestHomeSpreadOdds : game.homeSpreadOdds;
+    const awaySpreadOdds = liveSpread ? odds!.bestAwaySpreadOdds : game.awaySpreadOdds;
+    const overOdds = liveTotal ? odds!.bestOverOdds : game.overOdds;
+    const underOdds = liveTotal ? odds!.bestUnderOdds : game.underOdds;
+    const closing = "Closing (nflverse)";
+    const betOptions = buildBetOptions({
+      homeTeam: game.homeTeam,
+      awayTeam: game.awayTeam,
+      modelHomeWin: modelHome,
+      projSpread: sim.avgHome - sim.avgAway,
+      marginStd: sim.marginStd,
+      modelOverProb: sim.overProb,
+      ml: {
+        home: homeMl,
+        away: awayMl,
+        homeBook: odds?.bestHomeBook ?? closing,
+        awayBook: odds?.bestAwayBook ?? closing,
+        fairHome: marketHomeProb,
+      },
+      spread: {
+        line: marketSpread,
+        homeOdds: homeSpreadOdds,
+        awayOdds: awaySpreadOdds,
+        homeBook: liveSpread ? odds!.bestHomeSpreadBook : closing,
+        awayBook: liveSpread ? odds!.bestAwaySpreadBook : closing,
+      },
+      total: {
+        line: marketTotal,
+        overOdds,
+        underOdds,
+        overBook: liveTotal ? odds!.bestOverBook : closing,
+        underBook: liveTotal ? odds!.bestUnderBook : closing,
+      },
+    });
+    const bestBet = pickBestBet(betOptions);
+    const homeCover = betOptions.find((o) => o.type === "spread" && o.side === "home")?.modelProb ?? null;
 
     games.push({
       gameId: game.gameId,
@@ -283,7 +356,7 @@ export async function runNflWeek(
       marketSpread,
       marketTotal,
       blendedHomeProb: +blendedHome.toFixed(4),
-      homeCoverProb: sim.homeCoverProb != null ? +sim.homeCoverProb.toFixed(4) : null,
+      homeCoverProb: homeCover,
       overProb: sim.overProb != null ? +sim.overProb.toFixed(4) : null,
       homeMl,
       awayMl,
@@ -299,8 +372,26 @@ export async function runNflWeek(
       pickFairOdds: probToAmerican(pickBlended),
       edge: edge != null ? +edge.toFixed(4) : null,
       ev: ev != null ? +ev.toFixed(4) : null,
-      kelly: kellyFraction(pickBlended, pickOdds),
-      grade: betGrade(ev, edge, confidence),
+      projectedWinner: modelHome >= 0.5 ? game.homeTeam : game.awayTeam,
+      projectedWinnerProb: +Math.max(modelHome, 1 - modelHome).toFixed(4),
+      homeSpreadOdds,
+      awaySpreadOdds,
+      overOdds,
+      underOdds,
+      betOptions,
+      bestBetType: bestBet?.type ?? null,
+      bestBetSide: bestBet?.side ?? null,
+      bestBetLabel: bestBet?.label ?? null,
+      bestBetLine: bestBet?.line ?? null,
+      bestBetOdds: bestBet?.odds ?? null,
+      bestBetBook: bestBet?.book ?? null,
+      bestBetModelProb: bestBet?.modelProb ?? null,
+      bestBetMarketProb: bestBet?.marketProb ?? null,
+      bestBetEv: bestBet?.ev ?? null,
+      bestBetEdge: bestBet?.edge ?? null,
+      // Kelly and grade describe the best bet; no bet → no grade.
+      kelly: bestBet ? kellyFraction(bestBet.blendedProb, bestBet.odds) : null,
+      grade: bestBet ? betGrade(bestBet.ev, bestBet.edge, confidence) : null,
       confidence: +confidence.toFixed(2),
       homeRating: snapshot(home),
       awayRating: snapshot(away),
@@ -342,6 +433,13 @@ export async function runNflWeek(
         const tdEv = market ? expectedValue(blended, market.bestPrice) : null;
         let conf = Math.min(1, u.gamesPlayed / 6) * (u.playProb < 1 ? 0.8 : 1);
         if (market && market.bestPrice >= GUARDRAILS.TD_LONGSHOT_ODDS) conf *= GUARDRAILS.TD_LONGSHOT_CONF;
+        const valueEligible =
+          market != null &&
+          market.bestPrice >= TD_VALUE_RULES.MIN_ODDS &&
+          market.bestPrice <= TD_VALUE_RULES.MAX_ODDS &&
+          s.anytime >= TD_VALUE_RULES.MIN_MODEL_PROB &&
+          tdEdge != null &&
+          tdEdge >= TD_VALUE_RULES.MIN_EDGE;
         const factors = [...u.factors];
         const matchup = oppPos.get(opp);
         const grp = u.position === "FB" ? "RB" : (u.position as "QB" | "RB" | "WR" | "TE");
@@ -398,7 +496,7 @@ export async function runNflWeek(
           edge: tdEdge != null ? +tdEdge.toFixed(4) : null,
           ev: tdEv != null ? +tdEv.toFixed(4) : null,
           kelly: market ? kellyFraction(blended, market.bestPrice) : null,
-          grade: betGrade(tdEv, tdEdge, conf),
+          grade: valueEligible ? betGrade(tdEv, tdEdge, conf) : null,
           confidence: +conf.toFixed(2),
           factors,
           modelVersion: MODEL_VERSION,

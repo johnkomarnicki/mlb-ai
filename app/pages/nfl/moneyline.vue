@@ -4,11 +4,10 @@ import type { Database } from "~~/database.types";
 
 const UAvatar = resolveComponent("UAvatar");
 const UButton = resolveComponent("UButton");
-const UBadge = resolveComponent("UBadge");
 
 useSeoMeta({
-  title: "NFL Moneyline Model - Edge AI Bets",
-  description: "NFL win probabilities from a drive-level simulation of every game, compared against the betting market.",
+  title: "NFL Game Predictions - Edge AI Bets",
+  description: "Simulated scores and projected winners for every NFL game, from 10,000 drive-by-drive simulations, next to the market's lines.",
   robots: "noindex, nofollow",
 });
 
@@ -20,7 +19,7 @@ const client = useSupabaseClient<Database>();
 const { season, week, selected, options } = await useNflWeek();
 
 const { data: games, error: gamesError } = await useAsyncData(
-  () => `nfl-ml-${season.value}-${week.value}`,
+  () => `nfl-games-${season.value}-${week.value}`,
   async () => {
     if (season.value == null || week.value == null) return [] as GameRow[];
     const { data, error } = await client
@@ -28,35 +27,47 @@ const { data: games, error: gamesError } = await useAsyncData(
       .select("*")
       .eq("season", season.value)
       .eq("week", week.value)
-      .order("grade", { ascending: false, nullsFirst: false });
+      .order("gameday", { ascending: true })
+      .order("gametime", { ascending: true });
     if (error) throw error;
     return data ?? [];
   },
   { watch: [season, week] }
 );
 
-// Season-long track record of graded picks.
-const { data: record } = await useAsyncData("nfl-ml-record", async () => {
+// Season-long track record of the projected winner, and how close the scores were.
+const { data: record } = await useAsyncData("nfl-games-record", async () => {
   const { data, error } = await client
     .from("nflGamePredictions")
-    .select("pickCorrect, favoriteCorrect, profitUnits, ev")
+    .select("favoriteCorrect, projHomeScore, projAwayScore, actualHomeScore, actualAwayScore")
     .not("evaluatedAt", "is", null);
   if (error) throw error;
-  const rows = data ?? [];
-  const fav = rows.filter((r) => r.favoriteCorrect != null);
-  const bets = rows.filter((r) => (r.ev ?? 0) > 0 && r.profitUnits != null);
+  const rows = (data ?? []).filter((r) => r.favoriteCorrect != null);
+  const marginErrors = rows
+    .filter((r) => r.actualHomeScore != null && r.actualAwayScore != null)
+    .map((r) => Math.abs(r.projHomeScore - r.projAwayScore - (r.actualHomeScore! - r.actualAwayScore!)));
   return {
-    games: fav.length,
-    favoritePct: fav.length ? fav.filter((r) => r.favoriteCorrect).length / fav.length : null,
-    bets: bets.length,
-    units: bets.reduce((s, r) => s + (r.profitUnits ?? 0), 0),
+    games: rows.length,
+    correct: rows.filter((r) => r.favoriteCorrect).length,
+    winnerPct: rows.length ? rows.filter((r) => r.favoriteCorrect).length / rows.length : null,
+    marginError: marginErrors.length ? marginErrors.reduce((s, v) => s + v, 0) / marginErrors.length : null,
   };
 });
 
-const bestBets = computed(() => (games.value ?? []).filter((g) => (g.ev ?? 0) > 0).slice(0, 3));
-
-function pickName(g: GameRow) {
-  return g.pickIsHome ? g.homeTeam : g.awayTeam;
+function winnerOf(g: GameRow) {
+  return g.projectedWinner ?? (g.winProbHome >= 0.5 ? g.homeTeam : g.awayTeam);
+}
+function winnerProbOf(g: GameRow) {
+  return g.projectedWinnerProb ?? Math.max(g.winProbHome, 1 - g.winProbHome);
+}
+/** Market's no-vig win chance for the model's projected winner. */
+function marketWinnerProb(g: GameRow) {
+  if (g.marketHomeProb == null) return null;
+  return winnerOf(g) === g.homeTeam ? g.marketHomeProb : 1 - g.marketHomeProb;
+}
+/** "SEA -3.5" style spread for the home team (projSpread/marketSpread are home margins). */
+function homeLine(g: GameRow, margin: number | null) {
+  return margin == null ? "—" : `${g.homeTeam} ${margin === 0 ? "PK" : fmtSigned(-margin, 1)}`;
 }
 
 function teamCell(team: string, sub?: string | null) {
@@ -98,58 +109,47 @@ const columns: TableColumn<GameRow>[] = [
       ]),
   },
   {
-    id: "proj",
-    header: "Proj. Score",
+    id: "score",
+    header: "Simulated Score",
+    cell: ({ row }) => {
+      const g = row.original;
+      const final = g.actualHomeScore != null && g.actualAwayScore != null;
+      return h("div", {}, [
+        h("p", { class: "font-bold text-highlighted" }, `${g.awayTeam} ${g.projAwayScore.toFixed(1)} - ${g.projHomeScore.toFixed(1)} ${g.homeTeam}`),
+        final ? h("p", { class: "text-xs text-muted" }, `Final ${g.actualAwayScore}-${g.actualHomeScore}`) : null,
+      ]);
+    },
+  },
+  {
+    id: "winner",
+    header: sortHeader("Projected Winner"),
+    accessorFn: (r) => winnerProbOf(r),
+    cell: ({ row }) => {
+      const g = row.original;
+      const mkt = marketWinnerProb(g);
+      return teamCell(winnerOf(g), `${fmtPct(winnerProbOf(g))} to win${mkt != null ? ` · market ${fmtPct(mkt)}` : ""}`);
+    },
+  },
+  {
+    id: "spread",
+    header: "Spread (model / market)",
     cell: ({ row }) =>
       h("div", {}, [
-        h("p", { class: "font-bold text-highlighted" }, `${row.original.projAwayScore.toFixed(1)} - ${row.original.projHomeScore.toFixed(1)}`),
-        h("p", { class: "text-xs text-muted" }, `Total ${row.original.projTotal.toFixed(1)}${row.original.marketTotal != null ? ` (mkt ${row.original.marketTotal})` : ""}`),
+        h("p", { class: "font-semibold text-highlighted whitespace-nowrap" }, homeLine(row.original, row.original.projSpread)),
+        h("p", { class: "text-xs text-muted whitespace-nowrap" }, `market ${homeLine(row.original, row.original.marketSpread)}`),
       ]),
   },
   {
-    id: "pick",
-    header: "Pick",
-    cell: ({ row }) => teamCell(pickName(row.original), `${fmtOdds(row.original.pickOdds)}${row.original.pickBook ? ` · ${row.original.pickBook}` : ""}`),
-  },
-  {
-    id: "model",
-    header: sortHeader("Model"),
-    accessorFn: (r) => r.pickModelProb,
-    cell: ({ row }) => h("p", { class: "font-semibold text-highlighted" }, fmtPct(row.original.pickModelProb)),
-  },
-  {
-    id: "market",
-    header: "Market",
-    cell: ({ row }) => h("p", { class: "text-muted" }, fmtPct(row.original.pickMarketProb)),
-  },
-  {
-    id: "fair",
-    header: "Fair Odds",
-    cell: ({ row }) => h("p", { class: "text-muted" }, fmtOdds(row.original.pickFairOdds)),
-  },
-  {
-    id: "edge",
-    header: sortHeader("Edge"),
-    accessorFn: (r) => r.edge ?? -1,
+    id: "total",
+    header: "Total (model / market)",
     cell: ({ row }) =>
-      h("p", { class: (row.original.edge ?? 0) > 0 ? "text-green-600 font-semibold" : "text-muted" }, row.original.edge != null ? fmtSigned(row.original.edge * 100, 1, "%") : "—"),
-  },
-  {
-    id: "ev",
-    header: sortHeader("EV"),
-    accessorFn: (r) => r.ev ?? -1,
-    cell: ({ row }) =>
-      h("p", { class: (row.original.ev ?? 0) > 0 ? "text-green-600 font-semibold" : "text-muted" }, row.original.ev != null ? fmtSigned(row.original.ev * 100, 1, "%") : "—"),
-  },
-  {
-    id: "grade",
-    header: sortHeader("Grade"),
-    accessorFn: (r) => r.grade ?? -1,
-    cell: ({ row }) =>
-      h(UBadge, { color: gradeColor(row.original.grade), variant: "subtle", size: "lg", label: row.original.grade?.toFixed(1) ?? "—" }),
+      h("div", {}, [
+        h("p", { class: "font-semibold text-highlighted" }, row.original.projTotal.toFixed(1)),
+        h("p", { class: "text-xs text-muted" }, `market ${row.original.marketTotal ?? "—"}`),
+      ]),
   },
 ];
-const sorting = ref([{ id: "grade", desc: true }]);
+const sorting = ref([{ id: "kickoff", desc: false }]);
 
 // --- Detail modal ---
 const open = ref(false);
@@ -210,24 +210,41 @@ function better(key: string, lowerBetter: boolean | undefined, side: "home" | "a
   <UModal v-model:open="open" :ui="{ content: 'p-6 sm:p-8 max-w-3xl' }">
     <template #content>
       <div v-if="sel" class="flex flex-col gap-5 max-h-[85vh] overflow-y-auto">
-        <div class="flex items-center justify-between gap-4">
+        <div>
           <h1 class="text-xl font-bold">{{ sel.awayTeam }} @ {{ sel.homeTeam }}</h1>
-          <UBadge :color="gradeColor(sel.grade)" variant="subtle" size="lg" :label="`Grade ${sel.grade?.toFixed(1) ?? '—'}`" />
+          <p class="text-sm text-muted">
+            {{ kickoffLabel(sel.gameday, sel.gametime) }} · {{ sel.stadium }}
+            <span v-if="weather"> · {{ weather.indoor ? "Indoors" : [weather.tempF != null ? `${Math.round(weather.tempF)}°F` : null, weather.windMph != null ? `wind ${Math.round(weather.windMph)} mph` : null, weather.description].filter(Boolean).join(", ") || "Weather n/a" }}</span>
+          </p>
         </div>
-        <p class="text-sm text-muted -mt-3">
-          {{ kickoffLabel(sel.gameday, sel.gametime) }} · {{ sel.stadium }}
-          <span v-if="weather"> · {{ weather.indoor ? "Indoors" : [weather.tempF != null ? `${Math.round(weather.tempF)}°F` : null, weather.windMph != null ? `wind ${Math.round(weather.windMph)} mph` : null, weather.description].filter(Boolean).join(", ") || "Weather n/a" }}</span>
-        </p>
 
-        <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 text-sm">
-          <div><p class="text-muted">{{ sel.homeTeam }} win (model)</p><p class="font-bold text-lg">{{ fmtPct(sel.winProbHome, 1) }}</p></div>
-          <div><p class="text-muted">{{ sel.homeTeam }} win (market)</p><p class="font-bold text-lg">{{ fmtPct(sel.marketHomeProb, 1) }}</p></div>
-          <div><p class="text-muted">Proj. spread</p><p class="font-bold text-lg">{{ sel.homeTeam }} {{ fmtSigned(-sel.projSpread, 1) }}</p><p class="text-xs text-muted" v-if="sel.marketSpread != null">Market {{ fmtSigned(-sel.marketSpread, 1) }}</p></div>
-          <div><p class="text-muted">Proj. total</p><p class="font-bold text-lg">{{ sel.projTotal.toFixed(1) }}</p><p class="text-xs text-muted" v-if="sel.marketTotal != null">Market {{ sel.marketTotal }}</p></div>
-          <div><p class="text-muted">{{ sel.homeTeam }} cover %</p><p class="font-bold">{{ fmtPct(sel.homeCoverProb) }}</p></div>
-          <div><p class="text-muted">Over %</p><p class="font-bold">{{ fmtPct(sel.overProb) }}</p></div>
-          <div><p class="text-muted">Pick</p><p class="font-bold">{{ sel.pickTeam }} {{ fmtOdds(sel.pickOdds) }}</p><p class="text-xs text-muted">{{ sel.pickBook }}</p></div>
-          <div><p class="text-muted">EV · ¼ Kelly</p><p class="font-bold">{{ sel.ev != null ? fmtSigned(sel.ev * 100, 1, '%') : '—' }} · {{ sel.kelly != null ? fmtPct(sel.kelly, 1) : '—' }}</p></div>
+        <div class="flex items-center justify-around rounded-lg bg-gray-50 py-4">
+          <div class="flex flex-col items-center gap-1">
+            <img :src="nflLogo(sel.awayTeam)" class="w-12 h-12 object-contain" />
+            <p class="font-semibold">{{ sel.awayTeam }}</p>
+            <p class="text-3xl font-bold">{{ sel.projAwayScore.toFixed(1) }}</p>
+            <p class="text-xs text-muted">{{ sel.awayQb }}</p>
+          </div>
+          <div class="text-center">
+            <p class="text-xs font-semibold tracking-wider text-muted">SIMULATED</p>
+            <p class="text-muted">@</p>
+            <p v-if="sel.actualHomeScore != null" class="text-xs text-muted">Final {{ sel.actualAwayScore }}-{{ sel.actualHomeScore }}</p>
+          </div>
+          <div class="flex flex-col items-center gap-1">
+            <img :src="nflLogo(sel.homeTeam)" class="w-12 h-12 object-contain" />
+            <p class="font-semibold">{{ sel.homeTeam }}</p>
+            <p class="text-3xl font-bold">{{ sel.projHomeScore.toFixed(1) }}</p>
+            <p class="text-xs text-muted">{{ sel.homeQb }}</p>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-2 sm:grid-cols-3 gap-3 text-sm">
+          <div><p class="text-muted">Projected winner</p><p class="font-bold text-lg">{{ winnerOf(sel) }} {{ fmtPct(winnerProbOf(sel), 1) }}</p><p class="text-xs text-muted">market {{ fmtPct(marketWinnerProb(sel), 1) }}</p></div>
+          <div><p class="text-muted">Spread</p><p class="font-bold text-lg">{{ homeLine(sel, sel.projSpread) }}</p><p class="text-xs text-muted">market {{ homeLine(sel, sel.marketSpread) }}</p></div>
+          <div><p class="text-muted">Total</p><p class="font-bold text-lg">{{ sel.projTotal.toFixed(1) }}</p><p class="text-xs text-muted">market {{ sel.marketTotal ?? "—" }}</p></div>
+          <div><p class="text-muted">{{ sel.homeTeam }} covers market spread</p><p class="font-bold">{{ fmtPct(sel.homeCoverProb) }}</p></div>
+          <div><p class="text-muted">Over market total</p><p class="font-bold">{{ fmtPct(sel.overProb) }}</p></div>
+          <div><p class="text-muted">Margin std. dev.</p><p class="font-bold">{{ sel.marginStd?.toFixed(1) ?? "—" }} pts</p></div>
         </div>
 
         <div>
@@ -302,32 +319,16 @@ function better(key: string, lowerBetter: boolean | undefined, side: "home" | "a
       <div class="flex flex-wrap items-center justify-between gap-4">
         <USelect v-model="selected" :items="options" class="w-56" placeholder="Select a week" />
         <div v-if="record && record.games > 0" class="flex flex-wrap gap-x-6 gap-y-1 text-sm">
-          <span><span class="text-muted">Favorite hit rate</span> <b>{{ fmtPct(record.favoritePct) }}</b> <span class="text-muted">({{ record.games }} games)</span></span>
-          <span v-if="record.bets"><span class="text-muted">+EV picks</span> <b :class="record.units >= 0 ? 'text-green-600' : 'text-red-600'">{{ fmtSigned(record.units, 2) }}u</b> <span class="text-muted">({{ record.bets }} bets)</span></span>
+          <span><span class="text-muted">Projected winners</span> <b>{{ record.correct }}/{{ record.games }}</b> <span class="text-muted">({{ fmtPct(record.winnerPct) }})</span></span>
+          <span v-if="record.marginError != null"><span class="text-muted">Avg. margin miss</span> <b>{{ record.marginError.toFixed(1) }} pts</b></span>
         </div>
       </div>
 
       <p class="text-muted text-sm max-w-4xl">
-        Every game is simulated 10,000 times drive by drive from opponent-adjusted EPA, drive outcomes, red-zone finishing, turnovers, pace, QB changes, injuries,
-        rest, travel, weather and home field. NFL moneylines are sharp: in a 2025–26 backtest the model alone trailed closing lines, so the blended
-        probability is 25% model / 75% market and only real disagreements grade well. Treat grades as a shortlist, not auto-bets.
+        Every game is simulated 10,000 times, drive by drive, from opponent-adjusted EPA, drive results, red-zone finishing, turnovers, pace, QB changes,
+        injuries, rest, travel, weather and home field. Each row shows the average simulated score, who wins most often, and the model's spread and total
+        next to the market's. Use it to make your own call.
       </p>
-
-      <div v-if="bestBets.length" class="grid sm:grid-cols-3 gap-3">
-        <UCard v-for="g in bestBets" :key="g.gameId" class="cursor-pointer" @click="openDetail($event, { original: g } as any)">
-          <div class="flex items-center justify-between">
-            <div class="flex items-center gap-3">
-              <img :src="nflLogo(pickName(g))" class="w-10 h-10 object-contain" />
-              <div>
-                <p class="font-bold">{{ pickName(g) }} ML {{ fmtOdds(g.pickOdds) }}</p>
-                <p class="text-xs text-muted">{{ g.awayTeam }} @ {{ g.homeTeam }} · {{ g.pickBook ?? "" }}</p>
-              </div>
-            </div>
-            <UBadge :color="gradeColor(g.grade)" variant="subtle" :label="g.grade?.toFixed(1) ?? '—'" />
-          </div>
-          <p class="text-sm mt-3">Model {{ fmtPct(g.pickModelProb) }} vs market {{ fmtPct(g.pickMarketProb) }} · EV {{ fmtSigned((g.ev ?? 0) * 100, 1, "%") }}</p>
-        </UCard>
-      </div>
 
       <p v-if="gamesError" class="text-red-500 text-sm">Failed to load NFL predictions.</p>
       <p v-else-if="!games?.length" class="text-muted text-sm">No predictions for this week yet. Run the NFL model from the admin dashboard.</p>
