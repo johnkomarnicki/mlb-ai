@@ -86,3 +86,17 @@ file to `PRIOR_FILES` in `server/utils/cbb/model.ts`. Without a prior file,
 every team starts at average with a light prior (the run summary shows
 `priorFile: false`), which makes early-season numbers much worse.
 `scripts/cbb/parity.ts` checks the TypeScript model against the Python one.
+
+## ATS and over/under records (Dec 8, 2026)
+
+- `cbbGameLines` stores one line per finished game: ESPN's DraftKings line
+  (from the archived game files, the same source as the backtest), or the Odds
+  API consensus we priced the game against when ESPN has none.
+- `/api/cbb/backfillLines?limit=700` pulls ESPN lines for finished games that
+  aren't stored yet (newest first) and refreshes every team's record. Run it
+  until `remaining` is 0 the first time (admin panel → Backfill lines).
+- After that, each model run and each grading run picks up the last 4 days'
+  lines and refreshes the records, written onto `cbbTeamRatings`
+  (`atsWins/Losses/Pushes`, as favorite / underdog, home / away, last 10,
+  average margin vs the line, overs/unders).
+- Migration: `20261210000000_cbb_lines_and_ats.sql`.

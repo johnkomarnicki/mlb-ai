@@ -2,7 +2,8 @@ import { serverSupabaseServiceRole } from "#supabase/server";
 import { assertModelAdmin } from "../../utils/admin";
 import { DateTime } from "luxon";
 import type { Database } from "../../../database.types";
-import { loadCbbSchedule } from "../../utils/cbb/data";
+import { loadCbbSchedule, cbbSeasonFor } from "../../utils/cbb/data";
+import { backfillCbbLines, refreshCbbAts } from "../../utils/cbb/lines";
 
 // Fills in final scores for past college basketball predictions and grades
 // them: did the projected winner win, and how far off were the simulated
@@ -22,12 +23,22 @@ export default defineEventHandler(async (event) => {
     .lte("gameDate", today)
     .limit(5000);
   if (error) throw createError({ statusCode: 500, statusMessage: error.message });
-  if (!open?.length) return { ok: true, graded: 0 };
+  // ATS records: pick up the last few days' lines and refresh every team.
+  const season = cbbSeasonFor(DateTime.now());
+  const current = await loadCbbSchedule(season);
+  let ats: { lines: number; teams: number } | string;
+  try {
+    const b = await backfillCbbLines(client as any, season, current, { sinceDays: 4, limit: 400 });
+    ats = { lines: b.fetched, teams: await refreshCbbAts(client as any, season, current) };
+  } catch (e: any) {
+    ats = `failed: ${e?.message ?? e}`;
+  }
+  if (!open?.length) return { ok: true, graded: 0, ats };
 
   const seasons = [...new Set(open.map((g) => g.season))];
   const finals = new Map<number, { hs: number; as: number }>();
   for (const s of seasons) {
-    for (const g of await loadCbbSchedule(s)) {
+    for (const g of s === season ? current : await loadCbbSchedule(s)) {
       if (g.status === "STATUS_FINAL" && g.homeScore != null && g.awayScore != null) finals.set(g.gameId, { hs: g.homeScore, as: g.awayScore });
     }
   }
@@ -53,6 +64,6 @@ export default defineEventHandler(async (event) => {
       .eq("gameId", g.gameId);
     if (!upError) graded++;
   }
-  return { ok: true, graded, checked: open.length };
+  return { ok: true, graded, checked: open.length, ats };
 });
 

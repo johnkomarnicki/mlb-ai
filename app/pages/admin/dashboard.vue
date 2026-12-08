@@ -284,6 +284,25 @@ async function runCbbModel() {
   }
 }
 
+const loadingCbbLines = ref(false);
+async function backfillCbbLines() {
+  loadingCbbLines.value = true;
+  try {
+    let total = 0;
+    for (let round = 0; round < 6; round++) {
+      const res = await $fetch<{ fetched: number; remaining: number; teamsUpdated: number }>("/api/cbb/backfillLines?limit=700");
+      total += res.fetched;
+      cbbRunStatus.value = `Lines: ${total} games added, ${res.remaining} left · ${res.teamsUpdated} teams updated`;
+      if (res.remaining === 0) break;
+    }
+    toast.add({ title: "CBB lines and ATS records updated", color: "primary" });
+  } catch (err: any) {
+    toast.add({ title: `CBB lines: ${err?.data?.statusMessage ?? err?.message ?? "failed"}`, color: "error" });
+  } finally {
+    loadingCbbLines.value = false;
+  }
+}
+
 const loadingCbbEval = ref(false);
 async function gradeCbbResults() {
   loadingCbbEval.value = true;
@@ -517,6 +536,7 @@ async function gradeNbaResults() {
           <div class="flex gap-2 shrink-0">
             <UButton size="lg" icon="i-heroicons-play" :loading="loadingCbbModel" label="Run CBB Model" @click="runCbbModel" />
             <UButton size="lg" color="warning" variant="subtle" icon="i-heroicons-chart-bar" :loading="loadingCbbEval" label="Grade CBB Results" @click="gradeCbbResults" />
+            <UButton size="lg" color="neutral" variant="subtle" icon="i-heroicons-scale" :loading="loadingCbbLines" label="Backfill Lines (ATS)" @click="backfillCbbLines" />
           </div>
         </div>
       </UCard>

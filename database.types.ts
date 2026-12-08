@@ -911,6 +911,45 @@ export type Database = {
         }
         Relationships: []
       }
+      cbbGameLines: {
+        Row: {
+          gameId: number
+          season: number
+          gameDate: string | null
+          homeId: number | null
+          awayId: number | null
+          spread: number | null
+          total: number | null
+          source: string
+          espnChecked: boolean
+          updatedAt: string
+        }
+        Insert: {
+          gameId: number
+          season: number
+          gameDate?: string | null
+          homeId?: number | null
+          awayId?: number | null
+          spread?: number | null
+          total?: number | null
+          source: string
+          espnChecked?: boolean
+          updatedAt?: string
+        }
+        Update: {
+          gameId?: number
+          season?: number
+          gameDate?: string | null
+          homeId?: number | null
+          awayId?: number | null
+          spread?: number | null
+          total?: number | null
+          source?: string
+          espnChecked?: boolean
+          updatedAt?: string
+        }
+        Relationships: []
+      }
       cbbModelRuns: {
         Row: {
           id: number
@@ -1171,6 +1210,22 @@ export type Database = {
           losses: number | null
           asOf: string | null
           updatedAt: string
+          atsWins: number | null
+          atsLosses: number | null
+          atsPushes: number | null
+          atsFavWins: number | null
+          atsFavLosses: number | null
+          atsDogWins: number | null
+          atsDogLosses: number | null
+          atsHomeWins: number | null
+          atsHomeLosses: number | null
+          atsAwayWins: number | null
+          atsAwayLosses: number | null
+          avgCoverMargin: number | null
+          overs: number | null
+          unders: number | null
+          totalPushes: number | null
+          atsLast10: string | null
         }
         Insert: {
           season: number
@@ -1191,6 +1246,22 @@ export type Database = {
           losses?: number | null
           asOf?: string | null
           updatedAt?: string
+          atsWins?: number | null
+          atsLosses?: number | null
+          atsPushes?: number | null
+          atsFavWins?: number | null
+          atsFavLosses?: number | null
+          atsDogWins?: number | null
+          atsDogLosses?: number | null
+          atsHomeWins?: number | null
+          atsHomeLosses?: number | null
+          atsAwayWins?: number | null
+          atsAwayLosses?: number | null
+          avgCoverMargin?: number | null
+          overs?: number | null
+          unders?: number | null
+          totalPushes?: number | null
+          atsLast10?: string | null
         }
         Update: {
           season?: number
@@ -1211,6 +1282,22 @@ export type Database = {
           losses?: number | null
           asOf?: string | null
           updatedAt?: string
+          atsWins?: number | null
+          atsLosses?: number | null
+          atsPushes?: number | null
+          atsFavWins?: number | null
+          atsFavLosses?: number | null
+          atsDogWins?: number | null
+          atsDogLosses?: number | null
+          atsHomeWins?: number | null
+          atsHomeLosses?: number | null
+          atsAwayWins?: number | null
+          atsAwayLosses?: number | null
+          avgCoverMargin?: number | null
+          overs?: number | null
+          unders?: number | null
+          totalPushes?: number | null
+          atsLast10?: string | null
         }
         Relationships: []
       }

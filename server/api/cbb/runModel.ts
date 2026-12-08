@@ -6,6 +6,7 @@ import type { Database } from "../../../database.types";
 import { loadCbbSchedule, loadCbbBoxGames, cbbSeasonFor } from "../../utils/cbb/data";
 import { fetchCbbOdds, matchCbbOdds } from "../../utils/cbb/oddsApi";
 import { runCbbDay } from "../../utils/cbb/model";
+import { backfillCbbLines, computeCbbAts, loadCbbLines } from "../../utils/cbb/lines";
 
 // Runs the men's college basketball model for one day and stores the
 // results. Downloads the season's ESPN box scores and schedule (sportsdataverse
@@ -65,10 +66,28 @@ export default defineEventHandler(async (event) => {
           .upsert(rows.slice(i, i + 200).map((r) => ({ ...r, updatedAt: stamp })) as any, { onConflict: "gameId" });
         if (error) throw new Error(`cbbSimGames: ${error.message}`);
       }
+      // Lines: keep the consensus line we priced tonight's games against (ESPN's
+      // DraftKings line replaces it after the game), pick up ESPN lines for
+      // the last few days' finals, then attach every team's ATS record.
+      const consensus = rows.filter((r) => r.marketSpread != null || r.marketTotal != null).map((r) => ({
+        gameId: r.gameId, season, gameDate: r.gameDate, homeId: r.homeId, awayId: r.awayId,
+        spread: r.marketSpread, total: r.marketTotal, source: "odds-api", updatedAt: stamp,
+      }));
+      if (consensus.length) {
+        const { error } = await client.from("cbbGameLines").upsert(consensus as any, { onConflict: "gameId", ignoreDuplicates: true });
+        if (error) console.error("cbbGameLines consensus", error.message);
+      }
+      let atsByTeam = new Map<number, Record<string, unknown>>();
+      try {
+        await backfillCbbLines(client as any, season, schedule, { sinceDays: 4, limit: 400 });
+        atsByTeam = computeCbbAts(schedule, await loadCbbLines(client as any, season)) as any;
+      } catch (e: any) {
+        console.error("CBB ATS refresh failed", e?.message ?? e); // ratings still save without ATS
+      }
       for (let i = 0; i < table.length; i += 500) {
         const { error } = await client
           .from("cbbTeamRatings")
-          .upsert(table.slice(i, i + 500).map((r) => ({ ...r, updatedAt: stamp })) as any, { onConflict: "season,teamId" });
+          .upsert(table.slice(i, i + 500).map((r) => ({ ...r, ...(atsByTeam.get(r.teamId) ?? {}), updatedAt: stamp })) as any, { onConflict: "season,teamId" });
         if (error) throw new Error(`cbbTeamRatings: ${error.message}`);
       }
 
