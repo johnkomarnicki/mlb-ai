@@ -11,16 +11,23 @@ const RAW = "https://raw.githubusercontent.com/sportsdataverse/hoopR-mbb-raw/mai
 
 export type CbbLine = { gameId: number; spread: number | null; total: number | null };
 
+let lastFetchError: string | null = null;
+
 export async function fetchEspnCbbLine(gameId: number): Promise<CbbLine | null> {
   try {
     const res = await fetch(`${RAW}/${gameId}.json`);
-    if (!res.ok) return null;
+    if (!res.ok) {
+      // 404 = ESPN's file for this game isn't published yet; 429/403 = GitHub throttling
+      lastFetchError = `HTTP ${res.status} for game ${gameId}`;
+      return null;
+    }
     const data = (await res.json()) as any;
     const pick = (data?.pickcenter ?? []).find((p: any) => p?.spread != null || p?.overUnder != null);
     if (!pick) return { gameId, spread: null, total: null };
     // ESPN's spread is the home line (negative = home favored)
     return { gameId, spread: pick.spread ?? null, total: pick.overUnder ?? null };
-  } catch {
+  } catch (e: any) {
+    lastFetchError = `${e?.message ?? e} (game ${gameId})`;
     return null;
   }
 }
@@ -43,7 +50,7 @@ export async function backfillCbbLines(
   season: number,
   schedule: CbbScheduleGame[],
   opts: { limit?: number; concurrency?: number; sinceDays?: number } = {}
-): Promise<{ fetched: number; withLine: number; remaining: number }> {
+): Promise<{ fetched: number; withLine: number; remaining: number; failed: number; lastError: string | null; finals: number; alreadyStored: number }> {
   const have = new Set(
     (await selectAll<{ gameId: number }>((a, b) =>
       client.from("cbbGameLines").select("gameId").eq("season", season).eq("espnChecked", true).range(a, b)
@@ -56,10 +63,12 @@ export async function backfillCbbLines(
   const batch = todo.slice(0, opts.limit ?? 600);
   const conc = opts.concurrency ?? 16;
   const rows: any[] = [];
+  let failed = 0;
+  lastFetchError = null;
   for (let i = 0; i < batch.length; i += conc) {
     const got = await Promise.all(batch.slice(i, i + conc).map((g) => fetchEspnCbbLine(g.gameId).then((l) => ({ g, l }))));
     for (const { g, l } of got) {
-      if (!l) continue; // fetch failed: try again next time
+      if (!l) { failed++; continue; } // fetch failed: try again next time
       rows.push({ gameId: g.gameId, season, gameDate: g.dateEt, homeId: g.home.id, awayId: g.away.id,
         spread: l.spread, total: l.total, source: "espn", espnChecked: true, updatedAt: new Date().toISOString() });
     }
@@ -79,7 +88,15 @@ export async function backfillCbbLines(
     const { error: e2 } = await client.from("cbbGameLines").update({ espnChecked: true }).in("gameId", chunk.map((r) => r.gameId));
     if (e2) throw new Error(`cbbGameLines: ${e2.message}`);
   }
-  return { fetched: rows.length, withLine: rows.filter((r) => r.spread != null).length, remaining: Math.max(0, todo.length - rows.length) };
+  return {
+    fetched: rows.length,
+    withLine: rows.filter((r) => r.spread != null).length,
+    remaining: Math.max(0, todo.length - rows.length),
+    failed,
+    lastError: lastFetchError,
+    finals: schedule.filter((g) => g.status === "STATUS_FINAL").length,
+    alreadyStored: have.size,
+  };
 }
 
 export type CbbAts = {
@@ -165,14 +182,17 @@ export async function refreshCbbAts(client: SupabaseClient<any>, season: number,
   const { data: teams, error } = await client.from("cbbTeamRatings").select("teamId").eq("season", season);
   if (error) throw new Error(error.message);
   const ids = (teams ?? []).map((t: any) => t.teamId as number);
+  if (!ids.length) throw new Error(`no cbbTeamRatings rows for ${season} yet: run the CBB model once first`);
   let updated = 0;
+  let firstError: string | null = null;
   for (let i = 0; i < ids.length; i += 20) {
     await Promise.all(ids.slice(i, i + 20).map(async (id) => {
       const a = ats.get(id);
       if (!a) return;
       const { error: e } = await client.from("cbbTeamRatings").update(a).eq("season", season).eq("teamId", id);
-      if (!e) updated++;
+      if (e) firstError ??= e.message; else updated++;
     }));
   }
+  if (!updated && firstError) throw new Error(`cbbTeamRatings update: ${firstError}`);
   return updated;
 }

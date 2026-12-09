@@ -289,11 +289,12 @@ async function backfillCbbLines() {
   loadingCbbLines.value = true;
   try {
     let total = 0;
-    for (let round = 0; round < 6; round++) {
-      const res = await $fetch<{ fetched: number; remaining: number; teamsUpdated: number }>("/api/cbb/backfillLines?limit=700");
+    for (let round = 0; round < 8; round++) {
+      const res = await $fetch<{ fetched: number; remaining: number; teamsUpdated: number; failed: number; lastError: string | null }>("/api/cbb/backfillLines?limit=400");
       total += res.fetched;
-      cbbRunStatus.value = `Lines: ${total} games added, ${res.remaining} left · ${res.teamsUpdated} teams updated`;
+      cbbRunStatus.value = `Lines: ${total} games added, ${res.remaining} left · ${res.teamsUpdated} teams updated${res.failed ? ` · ${res.failed} downloads failed (${res.lastError})` : ""}`;
       if (res.remaining === 0) break;
+      if (res.fetched === 0) throw new Error(cbbRunStatus.value);
     }
     toast.add({ title: "CBB lines and ATS records updated", color: "primary" });
   } catch (err: any) {

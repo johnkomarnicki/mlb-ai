@@ -15,10 +15,18 @@ export default defineEventHandler(async (event) => {
   const query = getQuery(event);
   const client = await serverSupabaseServiceRole(event);
   const season = query.season ? Number(query.season) : cbbSeasonFor(DateTime.now());
-  const limit = query.limit ? Math.min(2000, Number(query.limit)) : 800;
+  const limit = query.limit ? Math.min(2000, Number(query.limit)) : 400;
   const t0 = Date.now();
-  const schedule = await loadCbbSchedule(season);
-  const lines = await backfillCbbLines(client as any, season, schedule, { limit });
-  const teamsUpdated = await refreshCbbAts(client as any, season, schedule);
-  return { ok: true, season, ...lines, teamsUpdated, seconds: Math.round((Date.now() - t0) / 100) / 10 };
+  const step = { name: "schedule" };
+  try {
+    const schedule = await loadCbbSchedule(season);
+    step.name = "lines";
+    const lines = await backfillCbbLines(client as any, season, schedule, { limit, concurrency: 8 });
+    step.name = "ats";
+    const teamsUpdated = await refreshCbbAts(client as any, season, schedule);
+    return { ok: true, season, ...lines, teamsUpdated, seconds: Math.round((Date.now() - t0) / 100) / 10 };
+  } catch (e: any) {
+    // Missing table/columns usually means the 20261210000000_cbb_lines_and_ats migration hasn't run.
+    throw createError({ statusCode: 500, statusMessage: `CBB backfill failed at ${step.name}: ${e?.message ?? e}` });
+  }
 });
