@@ -98,7 +98,7 @@ function tokens(name: string): Set<string> {
   return new Set(s.split(" ").filter(Boolean));
 }
 
-function similarity(a: string, b: string): number {
+export function teamNameSimilarity(a: string, b: string): number {
   const A = tokens(a), B = tokens(b);
   let inter = 0;
   for (const t of A) if (B.has(t)) inter++;
@@ -114,8 +114,8 @@ export function matchCbbOdds(games: CbbScheduleGame[], odds: CbbOdds[]): Map<num
     for (const ev of odds) {
       const dt = Math.abs(DateTime.fromISO(ev.commenceTime).toMillis() - g.startUtc.toMillis());
       if (dt > 3 * 3600_000) continue;
-      const straight = Math.min(similarity(g.home.name, ev.homeName), similarity(g.away.name, ev.awayName));
-      const flipped = Math.min(similarity(g.home.name, ev.awayName), similarity(g.away.name, ev.homeName));
+      const straight = Math.min(teamNameSimilarity(g.home.name, ev.homeName), teamNameSimilarity(g.away.name, ev.awayName));
+      const flipped = Math.min(teamNameSimilarity(g.home.name, ev.awayName), teamNameSimilarity(g.away.name, ev.homeName));
       const score = Math.max(straight, flipped);
       if (score >= 0.6) scored.push({ gameId: g.gameId, ev, score, flipped: flipped > straight });
     }

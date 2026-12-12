@@ -32,3 +32,16 @@ export async function isAdminRequest(event: H3Event): Promise<boolean> {
   const user = await serverSupabaseUser(event).catch(() => null);
   return user?.email === ADMIN_EMAIL;
 }
+
+/** The signed-in user (website cookie or app bearer token), or a 401. */
+export async function requireUser(event: H3Event): Promise<{ id: string; email: string | null }> {
+  const auth = getHeader(event, "authorization");
+  if (auth?.startsWith("Bearer ")) {
+    const client = await serverSupabaseServiceRole(event);
+    const { data } = await client.auth.getUser(auth.slice(7).trim());
+    if (data.user) return { id: data.user.id, email: data.user.email ?? null };
+  }
+  const user = await serverSupabaseUser(event).catch(() => null);
+  if (user) return { id: user.id, email: user.email ?? null };
+  throw createError({ statusCode: 401, statusMessage: "Sign in first" });
+}
