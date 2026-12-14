@@ -548,6 +548,7 @@ export type Database = {
           weather: Json | null
           week: number
           winProbHome: number
+          teamTotalAnchor: Json | null
         }
         Insert: {
           projectedWinner?: string | null
@@ -625,6 +626,7 @@ export type Database = {
           weather?: Json | null
           week: number
           winProbHome: number
+          teamTotalAnchor?: Json | null
         }
         Update: {
           projectedWinner?: string | null
@@ -702,7 +704,14 @@ export type Database = {
           weather?: Json | null
           week?: number
           winProbHome?: number
+          teamTotalAnchor?: Json | null
         }
+        Relationships: []
+      }
+      nflParlaySims: {
+        Row: { gameId: string; season: number; week: number; n: number; players: Json; updatedAt: string }
+        Insert: { gameId: string; season: number; week: number; n: number; players: Json; updatedAt?: string }
+        Update: { gameId?: string; season?: number; week?: number; n?: number; players?: Json; updatedAt?: string }
         Relationships: []
       }
       nflTdPredictions: {

@@ -115,3 +115,31 @@ injury designations). Games already kicked off are skipped unless
 ### Best values retargeted (Dec 7, 2026)
 
 The 25%+ / +350 / 2-point rule still surfaced mid-tier players. Best values (and grades) now need a **top-end role**: model probability 35%+, best price between -200 and +250, and the model at or above the no-vig market. Ranked by EV. The website and app apply the rule client-side too, so weeks run before the change show the new list right away; grades follow on the next model run.
+
+## Parlays and the market team-total anchor (Dec 13, 2026)
+
+- **Team-total anchor** (`BLEND_PARAMS.TEAM_TOTAL_WEIGHT = 0.75`): before the
+  full simulation, a quick pre-simulation gives the model's points per team;
+  each offense's drive TD/FG rates are then scaled so its expected points move
+  75% of the way to the sportsbook's implied team total ((total ± spread) / 2).
+  Walk-forward at closing lines:
+
+  | Weight | TD log loss 2025 | TD log loss 2026 | Win-prob log loss 2025 / 2026 | Total miss 2025 / 2026 |
+  |---|---|---|---|---|
+  | 0 (before) | 0.4862 | 0.5012 | 0.648 / 0.604 | 10.30 / 10.86 |
+  | 0.5 | 0.4847 | 0.4977 | 0.630 / 0.600 | 10.06 / 10.48 |
+  | 0.75 | 0.4851 | 0.4980 | 0.624 / 0.604 | 10.04 / 10.33 |
+  | 1 | 0.4852 | 0.4970 | 0.622 / 0.605 | 10.04 / 10.25 |
+
+  Simulated scores now lean toward the market's team totals; the game factors
+  show both numbers.
+- **Parlay odds:** the simulation records, for every player, one bit per
+  simulated game (did he score?). For each game's 16 likeliest scorers these
+  are saved in `nflParlaySims` (~1.2 KB per player). A parlay's chance within
+  a game = share of simulations where every leg scored × each leg's
+  active-adjustment scale; different games multiply. Teammates come out lower
+  than multiplied (they share TDs), opponents slightly higher (shootouts).
+  Migration: `20261213000000_nfl_parlay_sims.sql`.
+- **App → NFL → Parlay:** top 10 legs (healthy, +250 or shorter, 25%+), a slip
+  with chance to hit / fair odds / book payout / EV, and suggested 2- and
+  3-leg parlays by best chance or best value.

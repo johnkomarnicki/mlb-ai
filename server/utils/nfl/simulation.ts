@@ -46,6 +46,8 @@ export type SimOutput = {
   marginBuckets: { margin: number; pct: number }[]; // home margin, clipped ±28
   teamTds: { home: { rush: number; pass: number; def: number }; away: { rush: number; pass: number; def: number } };
   players: Map<string, PlayerSimResult>;
+  /** For each player, one bit per simulated game: did he score? (for parlay joint odds) */
+  tdBits: Map<string, Uint8Array>;
 };
 
 const DEFAULT_ITERATIONS = 10000;
@@ -104,6 +106,7 @@ export function simulateNflGame(input: SimInput): SimOutput {
   const rushSum = new Float64Array(P);
   const recSum = new Float64Array(P);
   const runTds = new Int32Array(P);
+  const bits = Array.from({ length: P }, () => new Uint8Array(Math.ceil(N / 8)));
   const touched: number[] = [];
   // map side-local cumulative index → global index
   const rushIdx = rushC.map((c) => c.ids.map((id) => playerIndex.get(id)!));
@@ -207,6 +210,7 @@ export function simulateNflGame(input: SimInput): SimOutput {
     for (const gi of touched) {
       const c = runTds[gi]!;
       anyCount[gi]!++;
+      bits[gi]![it >> 3]! |= 1 << (it & 7);
       if (c >= 2) twoCount[gi]!++;
       tdSum[gi]! += c;
       runTds[gi] = 0;
@@ -263,5 +267,6 @@ export function simulateNflGame(input: SimInput): SimOutput {
       away: { rush: tdTot[1]!.rush / N, pass: tdTot[1]!.pass / N, def: tdTot[1]!.def / N },
     },
     players,
+    tdBits: new Map(playerIds.map((id, i) => [id, bits[i]!])),
   };
 }

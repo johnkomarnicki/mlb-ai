@@ -98,8 +98,17 @@ export default defineEventHandler(async (event) => {
       if (games.length) {
         const { error } = await client
           .from("nflGamePredictions")
-          .upsert(games.map((g) => ({ ...g, updatedAt: stamp })) as any, { onConflict: "gameId" });
+          .upsert(games.map(({ tdSims, ...g }) => ({ ...g, updatedAt: stamp })) as any, { onConflict: "gameId" });
         if (error) throw new Error(`nflGamePredictions: ${error.message}`);
+
+        // Per-simulation TD flags for the parlay builder (own table: it's ~25 KB a game).
+        const sims = games.filter((g) => g.tdSims).map((g) => ({
+          gameId: g.gameId, season: g.season, week: g.week, n: g.tdSims!.n, players: g.tdSims!.players, updatedAt: stamp,
+        }));
+        if (sims.length) {
+          const { error: simError } = await client.from("nflParlaySims").upsert(sims as any, { onConflict: "gameId" });
+          if (simError) throw new Error(`nflParlaySims: ${simError.message}`);
+        }
 
         // Replace the player rows for these games (the active roster changes week to week).
         const ids = games.map((g) => g.gameId);

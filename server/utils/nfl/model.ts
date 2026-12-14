@@ -23,7 +23,14 @@ export const MODEL_VERSION = "nfl-v2"; // v2: best bet across ML/spread/total, l
 export const BLEND_PARAMS = {
   ML_MODEL_WEIGHT: 0.25, // blended = w*model + (1-w)*market
   TD_MODEL_WEIGHT: 0.6,
+  // Pull each team's expected points this far toward the sportsbook's implied
+  // team total ((total ± spread) / 2) before simulating. 0 = off. Set from the
+  // backtest (docs/nfl-model.md).
+  TEAM_TOTAL_WEIGHT: 0.75, // backtest: TD log loss 0.4862→0.4851 (2025), 0.5012→0.4980 (2026)
 };
+
+/** How many players per game keep their per-simulation TD bits (parlay odds). */
+export const PARLAY_PLAYERS_PER_GAME = 16;
 
 export const GUARDRAILS = {
   ML_GAP_START: 0.08, // model vs no-vig market win prob gap where confidence starts dropping
@@ -131,6 +138,12 @@ export type NflGamePrediction = {
   teamTds: unknown;
   weather: GameWeather;
   driveProbs: unknown;
+  /** Per-simulation TD flags for the likeliest scorers, for parlay odds:
+   * bits = base64 of one bit per simulated game; scale = conditional-on-active
+   * anytime ÷ raw simulated anytime (joint odds are multiplied by each leg's scale). */
+  tdSims: { n: number; players: { playerId: string; name: string; team: string; scale: number; bits: string }[] } | null;
+  /** Market-anchored team scoring when TEAM_TOTAL_WEIGHT > 0. */
+  teamTotalAnchor: { homeTarget: number; awayTarget: number; homeModel: number; awayModel: number } | null;
   modelVersion: string;
 };
 
@@ -256,9 +269,41 @@ export async function runNflWeek(
     const marketSpread = odds?.consensusSpread ?? game.spreadLine;
     const marketTotal = odds?.consensusTotal ?? game.totalLine;
 
+    // Anchor to the market's implied team totals (when enabled and lines exist):
+    // a quick pre-simulation gives the model's points, then each offense's
+    // drive scoring is scaled toward the blended target.
+    let homeDrive = gm.home.drive, awayDrive = gm.away.drive;
+    let anchor: { homeTarget: number; awayTarget: number; homeModel: number; awayModel: number } | null = null;
+    const TT = BLEND_PARAMS.TEAM_TOTAL_WEIGHT;
+    if (TT > 0 && marketSpread != null && marketTotal != null) {
+      const pre = simulateNflGame({
+        home: { team: game.homeTeam, drive: homeDrive, rushTdProb: gm.home.rushTdProb, rushShares: [], recShares: [] },
+        away: { team: game.awayTeam, drive: awayDrive, rushTdProb: gm.away.rushTdProb, rushShares: [], recShares: [] },
+        drivesPerTeam: gm.drivesPerTeam, allowTies: game.gameType === "REG", iterations: 3000,
+      });
+      const mHome = (marketTotal + marketSpread) / 2, mAway = (marketTotal - marketSpread) / 2;
+      const homeTarget = TT * mHome + (1 - TT) * pre.avgHome, awayTarget = TT * mAway + (1 - TT) * pre.avgAway;
+      const scale = (d: typeof homeDrive, target: number, model: number) => {
+        const r = Math.min(1.35, Math.max(0.7, model > 0 ? target / model : 1));
+        const td = d.td * r, fg = d.fg * r;
+        const room = 1 - d.oppTd - d.safety;
+        const k = td + fg > room ? room / (td + fg) : 1;
+        return { ...d, td: td * k, fg: fg * k };
+      };
+      homeDrive = scale(homeDrive, homeTarget, pre.avgHome);
+      awayDrive = scale(awayDrive, awayTarget, pre.avgAway);
+      anchor = { homeTarget, awayTarget, homeModel: pre.avgHome, awayModel: pre.avgAway };
+      gm.factors.push({
+        team: null,
+        label: `Scoring anchored toward the market: ${game.awayTeam} ${awayTarget.toFixed(1)}, ${game.homeTeam} ${homeTarget.toFixed(1)}`,
+        points: null,
+        detail: `Model alone: ${game.awayTeam} ${pre.avgAway.toFixed(1)}, ${game.homeTeam} ${pre.avgHome.toFixed(1)}; market implied: ${mAway.toFixed(1)} / ${mHome.toFixed(1)}`,
+      });
+    }
+
     const sim = simulateNflGame({
-      home: { team: game.homeTeam, drive: gm.home.drive, rushTdProb: gm.home.rushTdProb, rushShares: [...homeShares.rush], recShares: [...homeShares.rec] },
-      away: { team: game.awayTeam, drive: gm.away.drive, rushTdProb: gm.away.rushTdProb, rushShares: [...awayShares.rush], recShares: [...awayShares.rec] },
+      home: { team: game.homeTeam, drive: homeDrive, rushTdProb: gm.home.rushTdProb, rushShares: [...homeShares.rush], recShares: [...homeShares.rec] },
+      away: { team: game.awayTeam, drive: awayDrive, rushTdProb: gm.away.rushTdProb, rushShares: [...awayShares.rush], recShares: [...awayShares.rec] },
       drivesPerTeam: gm.drivesPerTeam,
       allowTies: game.gameType === "REG",
       iterations: opts.iterations,
@@ -401,11 +446,18 @@ export async function runNflWeek(
       teamTds: sim.teamTds,
       weather,
       driveProbs: { home: gm.home, away: gm.away, drivesPerTeam: gm.drivesPerTeam, qb: gm.qb, injuryImpact: gm.injuryImpact },
+      tdSims: null,
+      teamTotalAnchor: anchor ? {
+        homeTarget: +anchor.homeTarget.toFixed(1), awayTarget: +anchor.awayTarget.toFixed(1),
+        homeModel: +anchor.homeModel.toFixed(1), awayModel: +anchor.awayModel.toFixed(1),
+      } : null,
       modelVersion: MODEL_VERSION,
     });
 
     // --- Player anytime TD ---
     const eventOdds = odds ? tdOddsByEvent.get(odds.eventId) : undefined;
+    const gameRow = games[games.length - 1]!;
+    const parlayCandidates: { playerId: string; name: string; team: string; cond: number; raw: number }[] = [];
     for (const [teamUsage, team, opp, shares] of [
       [homeUsage, game.homeTeam, game.awayTeam, homeShares],
       [awayUsage, game.awayTeam, game.homeTeam, awayShares],
@@ -426,6 +478,7 @@ export async function runNflWeek(
           recMean: raw.recMean / pp,
         };
         if (s.anytime < 0.02 && !eventOdds?.has(normalizeName(u.name))) continue;
+        if (raw.anytime > 0) parlayCandidates.push({ playerId: u.playerId, name: u.name, team, cond: s.anytime, raw: raw.anytime });
         const market = eventOdds?.get(normalizeName(u.name));
         const marketFair = market?.consensusFairProb ?? null;
         const blended = marketFair != null ? TW * s.anytime + (1 - TW) * marketFair : s.anytime;
@@ -503,6 +556,15 @@ export async function runNflWeek(
         });
       }
     }
+    parlayCandidates.sort((a, b) => b.cond - a.cond);
+    gameRow.tdSims = {
+      n: sim.iterations,
+      players: parlayCandidates.slice(0, PARLAY_PLAYERS_PER_GAME).map((c) => ({
+        playerId: c.playerId, name: c.name, team: c.team,
+        scale: +(c.cond / c.raw).toFixed(4),
+        bits: Buffer.from(sim.tdBits.get(c.playerId) ?? new Uint8Array(0)).toString("base64"),
+      })),
+    };
   }
 
   return { games, players, state: { ratings, league, usage } };
